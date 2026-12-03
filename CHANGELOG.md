@@ -2,6 +2,11 @@
 
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/), and the project will follow [Semantic Versioning](https://semver.org/) once it reaches 1.0.
 
+## Unreleased
+
+- `hud(text, { anchor, pad })` and the `Hud` node: text pinned to a point of the frame, such as a caption in a corner. The camera, zoom and fit do not move it, it is drawn above the scene in the same `<svg>`, and `fadeIn`, `fadeOut`, `typeOn` and `tween` animate it.
+- `hudPlane(svg | draw(W, H), { anchor, pad, dx, dy, size })` and the `HudPlane` class: a drawing pinned to the frame, like `hud` but for SVG. Give it SVG source or a `draw` function, or subclass `HudPlane` and override `draw` to redraw from `props` each frame, so a `tween` can drive them. Works in `renderStill` and `mount`.
+
 ## 0.1.0 - 2026-10-15
 
 First public version.

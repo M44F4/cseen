@@ -50,6 +50,52 @@ Sizes can be world units, a preset (`'sm'`, `'md'` or `'lg'`, relative to the bo
 
 <Demo id="core/sizing" />
 
+## Captions pinned to the frame
+
+A `label` belongs to the scene: it moves with the camera and takes part in the depth order. A `hud` belongs to the frame. It is placed by an anchor and a distance from the edge, and the camera, zoom, orbit and fit never move it. It is drawn last, above everything, in the same `<svg>`.
+
+```ts
+import { Scene, Timeline, ground, box, hud, fadeIn, typeOn } from '@@pkg@@';
+
+const s = new Scene({ view: 'iso', size: [320, 200] });
+s.add(ground(), box({ at: [0, 0, 0], size: 1.5, role: 'accent' }));
+const caption = s.add(hud('impact → delay → location', { anchor: 'bottom-left', pad: 10, role: 'accent' }));
+
+const tl = new Timeline();
+tl.play(typeOn(caption, 1.5));
+```
+
+`fadeIn`, `fadeOut`, `typeOn` and `tween` on `opacity` all work on a hud, and `renderStill(s, tl)` shows it in its final state, so reduced-motion readers see the caption too. To change a caption during a loop, add two huds and fade one out as the other fades in.
+
+| Option | Default | |
+| --- | --- | --- |
+| `anchor` | `'top-left'` | `'top-left'`, `'top'`, `'top-right'`, `'left'`, `'center'`, `'right'`, `'bottom-left'`, `'bottom'` or `'bottom-right'`. Text starts at, is centred on, or ends at that point. |
+| `pad` | `8` | Distance from the edge of the frame in viewBox units. It ignores the scene's `padding` and `region`, and has no effect on an axis where the anchor is centred. |
+| `dx`, `dy` | `0` | Nudge in pixels. |
+| `role`, `size` | `'ink'`, `7.5` | The same as `label`: a colour role (or one you define in CSS as `.cn-r-name`) and a font size in pixels. |
+| `opacity` | `1` | Animatable. |
+| `decorative` | `false` | Hides the text from screen readers (`aria-hidden`). Off by default, like `label`. |
+
+`hudPlane` is the same for a drawing. Pass SVG source, or a `draw(W, H)` function that returns SVG elements in a box `size` viewBox units wide (80 by 50 by default). To animate the drawing, subclass `HudPlane`, override `draw` and read `this.props`; a `tween` on a prop redraws it every frame, in `mount` and in `renderStill` alike.
+
+```ts
+import { Scene, Timeline, ground, box, HudPlane, tween } from '@@pkg@@';
+
+class Meter extends HudPlane {
+  constructor() { super('', { anchor: 'bottom', size: [100, 8] }); this.props.t = 0; }
+  draw(W: number, H: number) { return `<rect width="${this.props.t * W}" height="${H}" fill="var(--c-accent)"/>`; }
+}
+
+const s = new Scene({ view: 'iso', size: [320, 200] });
+s.add(ground(), box({ at: [0, 0, 0], size: 1.5 }));
+const m = s.add(new Meter());
+
+const tl = new Timeline();
+tl.play(tween(m, { t: 1 }, { duration: 2 }));
+```
+
+With a `region` that reserves part of the frame for an inset, a hud is still measured from the whole frame, so a caption can sit in the reserved area without being shifted or clipped. The line is placed as if the text were `size` pixels tall, so if CSS gives the role another font size, pass the same `size`.
+
 ## Limits
 
 Text widths assume a monospace font, which is the default. For another font, give the layout a `charWidth`. The widths are approximate for custom fonts.

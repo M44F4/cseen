@@ -1,4 +1,5 @@
-import { Node, pushPlane, type NodeOpts, type Prim } from '../core/nodes.ts';
+import { Node, pushPlane, type HudAnchor, type NodeOpts, type Prim } from '../core/nodes.ts';
+import { parseSvg } from '../core/svg-import.ts';
 import { clamp, type V3 } from '../core/math.ts';
 import { esc } from '../core/render.ts';
 
@@ -53,6 +54,54 @@ export abstract class SvgPlane extends Node {
     const [w, h] = this.size, W = w * K, H = h * K;
     const inner = `<svg x="0" y="0" width="${W}" height="${H}" overflow="visible"><g font-family="${FONT}">${this.draw(W, H)}</g></svg>`;
     pushPlane(this, { size: [w, h], u: this.o.u, v: this.o.v, svg: { box: [0, 0, W, H], inner }, cells: 6, border: false, cull: this.o.cull, opacity: op }, out);
+  }
+}
+
+/** Options of `hudPlane`. */
+export interface HudPlaneOpts extends NodeOpts {
+  /** which point of the frame the drawing is pinned to, 'top-left' by default */
+  anchor?: HudAnchor;
+  /** distance from the edge of the frame in viewBox units, 8 by default. Ignored on the axis where the anchor is centred. */
+  pad?: number;
+  /** nudge right in pixels */
+  dx?: number;
+  /** nudge down in pixels */
+  dy?: number;
+  /** size of the drawing in viewBox units (the units of the scene's `size`), 80 by 50 by default. This is W and H of `draw`. */
+  size?: [number, number];
+  /** hide the drawing from screen readers. Off by default. */
+  decorative?: boolean;
+}
+
+/**
+ * A drawing pinned to the frame, like `hud` but for SVG: the camera, zoom and fit do not move it and it is
+ * drawn above the scene. Give it SVG source, or a `draw(W, H)` function that returns SVG elements; a subclass
+ * can override `draw` and read `this.props`, so a `tween` on a prop redraws it each frame. Opacity animates.
+ */
+export class HudPlane extends Node {
+  size: [number, number];
+  o: HudPlaneOpts;
+  private src: string | ((W: number, H: number) => string);
+  constructor(src: string | ((W: number, H: number) => string) = '', o: HudPlaneOpts = {}) {
+    super(o);
+    this.o = o;
+    this.src = src;
+    this.size = o.size ?? [80, 50];
+  }
+  /** the drawing, in svg units: W wide and H tall, origin at the top left. Subclasses override it. */
+  draw(W: number, H: number): string {
+    if (typeof this.src === 'function') return this.src(W, H);
+    const p = parseSvg(this.src), [x, y, bw, bh] = p.box;
+    return `<svg x="0" y="0" width="${W}" height="${H}" viewBox="${x} ${y} ${bw} ${bh}" preserveAspectRatio="xMidYMid meet" overflow="hidden">${p.inner}</svg>`;
+  }
+  collect(out: Prim[]) {
+    const op = this.opacityEff;
+    if (op <= 0) return;
+    const [W, H] = this.size;
+    out.push({
+      key: this.id, kind: 'hud', pts: [], role: 'ink', opacity: op, layer: this.layerEff, noFit: true, dx: this.o.dx, dy: this.o.dy,
+      hud: { at: this.o.anchor ?? 'top-left', pad: this.o.pad ?? 8, decorative: this.o.decorative, svg: { w: W, h: H, inner: `<g font-family="${FONT}">${this.draw(W, H)}</g>` } },
+    });
   }
 }
 

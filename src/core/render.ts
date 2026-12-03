@@ -125,6 +125,7 @@ interface Proj { prim: Prim; sp: V3[]; depth: number; normal?: V3; box: [number,
 function visibleProjs(prims: Prim[], cam: Camera): Proj[] {
   const out: Proj[] = [];
   for (const [ord, prim] of prims.entries()) {
+    if (prim.kind === 'hud') continue; // pinned to the frame: no projection, no framing, no sorting
     if (prim.kind === 'ground') {
       out.push({ prim, sp: [], depth: 1e9, box: [-1e9, -1e9, 1e9, 1e9], ord });
       continue;
@@ -209,6 +210,10 @@ export function buildFrame(prims: Prim[], cam: Camera, o: RenderOpts): Frame {
     const html = emit(projs[i], fit, T, cam, light, o.size, o.sketch);
     if (html) items.push({ key: projs[i].prim.key, html });
   }
+  // the huds go last, in the order they were added, so they sit above the whole scene whatever its layers
+  for (const p of prims) {
+    if (p.kind === 'hud') items.push({ key: p.key, html: emitHud(p, o.size) });
+  }
   return { items, fit, size: o.size, cycles, exact };
 }
 
@@ -231,6 +236,22 @@ function rough(q: V2[], closed: boolean | undefined, amp: number, seed: number):
   const last = pts[pts.length - 1];
   if (!closed) out.push([last[0] + noise(seed, pts.length, 0) * amp * 0.6, last[1] + noise(seed, pts.length, 1) * amp * 0.6]);
   return out;
+}
+
+/** The SVG of a hud: text at a point of the frame. The baseline is worked out from the font size, so the text sits inside the pad whatever the anchor. */
+function emitHud(p: Prim, size: [number, number]): string {
+  const { at, pad, decorative, svg } = p.hud!, [w, h] = size, fs = p.size ?? 7.5;
+  const col = at.endsWith('left') || at === 'left' ? 0 : at.endsWith('right') || at === 'right' ? 2 : 1;
+  const row = at.startsWith('top') ? 0 : at.startsWith('bottom') ? 2 : 1;
+  if (svg) {
+    // a drawing: its top left corner is placed so the whole box sits inside the pad, whatever the anchor
+    const bx = col === 0 ? pad : col === 2 ? w - pad - svg.w : (w - svg.w) / 2, by = row === 0 ? pad : row === 2 ? h - pad - svg.h : (h - svg.h) / 2;
+    return `<svg class="cn-hud"${p.opacity < 1 ? ` style="opacity:${n4(Math.max(0, p.opacity))}"` : ''}${decorative ? ' aria-hidden="true"' : ''} x="${n1(bx + (p.dx ?? 0))}" y="${n1(by + (p.dy ?? 0))}" width="${n1(svg.w)}" height="${n1(svg.h)}" overflow="visible">${svg.inner}</svg>`;
+  }
+  const x = col === 0 ? pad : col === 2 ? w - pad : w / 2;
+  const y = row === 0 ? pad + fs * 0.75 : row === 2 ? h - pad : h / 2 + fs * 0.35;
+  const st = [p.opacity < 1 ? `opacity:${n4(Math.max(0, p.opacity))}` : '', p.size ? `font-size:${p.size}px` : ''].filter(Boolean).join(';');
+  return `<text class="cn-t cn-hud cn-r-${p.role}"${st ? ` style="${st}"` : ''}${decorative ? ' aria-hidden="true"' : ''} x="${n1(x + (p.dx ?? 0))}" y="${n1(y + (p.dy ?? 0))}" text-anchor="${col === 0 ? 'start' : col === 2 ? 'end' : 'middle'}">${esc(p.text ?? '')}</text>`;
 }
 
 /** The SVG of one dot, text, path or face. Ground and planes have their own writers. */
