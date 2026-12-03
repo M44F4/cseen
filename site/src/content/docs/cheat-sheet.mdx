@@ -49,6 +49,8 @@ surface((u, v) => [x, y, z])   heightField((x, y) => z)
 
 ```ts norun
 label('upright text', [x, y, z])
+hud('caption', { anchor: 'bottom-left', pad: 8 })   // pinned to the frame, not the scene
+hudPlane((W, H) => `<rect width="${W}" height="${H}"/>`, { anchor: 'top-right', size: [60, 40] })  // an svg inset pinned to the frame
 write('wrapped text on a plane', { at, u, v, size })
 code(source)           // coloured code on a screen
 screen.put(...)        // place things on a device's screen

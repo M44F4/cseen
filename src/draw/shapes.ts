@@ -1,5 +1,6 @@
-import { Box, Curve, Dot, Face, Ground, Group, Label, Path, Plane, Surface, arcPoints } from '../core/nodes.ts';
-import type { BoxOpts, FaceOpts, Node, NodeOpts, PathOpts, PlaneOpts, Point, SurfaceOpts, TextOpts } from '../core/nodes.ts';
+import { Box, Curve, Dot, Face, Ground, Group, Hud, Label, Path, Plane, Surface, arcPoints } from '../core/nodes.ts';
+import type { BoxOpts, FaceOpts, HudOpts, Node, NodeOpts, PathOpts, PlaneOpts, Point, SurfaceOpts, TextOpts } from '../core/nodes.ts';
+import { HudPlane, type HudPlaneOpts } from './svgplane.ts';
 import { norm, sub, cross, add, mul, type V3 } from '../core/math.ts';
 
 /* Short names for the building blocks. Everything returns a node you can keep and animate. */
@@ -103,6 +104,31 @@ export const heightField = (f: (x: number, y: number) => number, o: SurfaceOpts 
  * s.add(label('a box', [0, 0, 1.8], { anchor: 'middle' }));
  */
 export const label = (text: string, at: V3, o: TextOpts = {}) => new Label(text, { at, ...o });
+
+/**
+ * Text pinned to a point of the frame, such as a caption in a corner. Unlike `label` it is not in the scene:
+ * the camera, zoom and fit do not move it, and it is drawn above everything. `fadeIn` and `typeOn` animate it.
+ * It is measured from the edge of the frame, so a scene `region` or `padding` does not shift or clip it.
+ *
+ * @example
+ * const s = new Scene({ view: 'iso' });
+ * s.add(ground(), box({ at: [0, 0, 0], size: 1.5 }));
+ * const cap = s.add(hud('impact → delay → location', { anchor: 'bottom-left', pad: 10, role: 'accent' }));
+ * const tl = new Timeline();
+ * tl.play(typeOn(cap, 1.5));
+ */
+export const hud = (text: string, o: HudOpts = {}) => new Hud(text, o);
+/**
+ * A drawing pinned to a point of the frame, like `hud` but for SVG. Pass SVG source or a `draw(W, H)` function
+ * that returns SVG elements. The camera, zoom and fit do not move it, and it is drawn above everything.
+ * For a drawing driven by a prop, subclass `HudPlane` and override `draw`.
+ *
+ * @example
+ * const s = new Scene({ view: 'iso' });
+ * s.add(ground(), box({ at: [0, 0, 0], size: 1.5 }));
+ * s.add(hudPlane((W, H) => `<rect width="${W}" height="${H}" fill="none" stroke="var(--c-ink)"/>`, { anchor: 'top-right', size: [60, 40] }));
+ */
+export const hudPlane = (src: string | ((W: number, H: number) => string), o: HudPlaneOpts = {}) => new HudPlane(src, o);
 /**
  * Lays an SVG (a logo, a chart, a screenshot) on any plane of the scene. Exact with a parallel camera, an approximation with perspective.
  *

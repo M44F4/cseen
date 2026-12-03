@@ -14,7 +14,7 @@ export interface Prim {
   /** a stable name, so a redraw replaces only what changed */
   key: string;
   /** what to draw */
-  kind: 'path' | 'dot' | 'text' | 'plane' | 'ground';
+  kind: 'path' | 'dot' | 'text' | 'plane' | 'ground' | 'hud';
   /** the points in world space */
   pts: V3[];
   /** colour role (`ink`, `faint`, `accent`, `s1` to `s8`) or a role you define in CSS */
@@ -69,6 +69,8 @@ export interface Prim {
   plane?: { w: number; h: number; svg: ParsedSvg; cells: number; id: string };
   /** the lattice on the floor */
   ground?: { step?: number; extent?: number };
+  /** for a hud: where in the frame the text is pinned, and how far in from the edge */
+  hud?: { at: HudAnchor; pad: number; decorative?: boolean; /** for a hud plane: the drawing and its size in viewBox units, instead of text */ svg?: { w: number; h: number; inner: string } };
 }
 
 /** Options every node takes. */
@@ -425,6 +427,54 @@ export class Label extends Node {
     out.push({
       key: this.id, kind: 'text', pts: [this.world([0, 0, 0])], role: this.o.role ?? 'ink', opacity: op, layer: this.layerEff,
       text: this.text, anchor: this.o.anchor, dx: this.o.dx, dy: this.o.dy, size: this.o.size,
+    });
+  }
+}
+
+/** Where in the frame a `hud` is pinned. */
+export type HudAnchor = 'top-left' | 'top' | 'top-right' | 'left' | 'center' | 'right' | 'bottom-left' | 'bottom' | 'bottom-right';
+
+/** Options of `hud`. The position options of other nodes (`at`, `rot`, `scale`) do not apply: a hud is placed by `anchor`. */
+export interface HudOpts extends StyleOpts {
+  /** which point of the frame the text is pinned to, 'top-left' by default. The text grows away from the edge: from the left, centred or towards the left. */
+  anchor?: HudAnchor;
+  /** distance from the edge of the frame (not the padded area) in viewBox units, 8 by default. Ignored on the axis where the anchor is centred. */
+  pad?: number;
+  /** nudge right in pixels */
+  dx?: number;
+  /** nudge down in pixels */
+  dy?: number;
+  /** font size in pixels, 7.5 by default. The line is placed as if the text were this size. */
+  size?: number;
+  /** transparency, 0 to 1. Animatable. */
+  opacity?: number;
+  /** hide the text from screen readers. Off by default, like `label`. */
+  decorative?: boolean;
+  /** a name for finding the node later */
+  name?: string;
+}
+
+/**
+ * Text pinned to the frame, not to the scene: the camera, zoom, orbit and fit do not move it, and it is
+ * drawn above everything else. Use it for a caption or a corner readout. `typeOn` and `fadeIn` work on it.
+ */
+export class Hud extends Node {
+  text: string;
+  o: HudOpts;
+  constructor(text: string, o: HudOpts = {}) {
+    super({ opacity: o.opacity, name: o.name });
+    this.text = text;
+    this.o = o;
+    this.props.type = 1;
+  }
+  collect(out: Prim[]) {
+    const op = this.opacityEff;
+    if (op <= 0) return;
+    const text = this.text.slice(0, Math.round((this.props.type as number) * this.text.length));
+    if (!text) return;
+    out.push({
+      key: this.id, kind: 'hud', pts: [], role: this.o.role ?? 'ink', opacity: op, layer: this.layerEff, noFit: true,
+      text, dx: this.o.dx, dy: this.o.dy, size: this.o.size, hud: { at: this.o.anchor ?? 'top-left', pad: this.o.pad ?? 8, decorative: this.o.decorative },
     });
   }
 }
