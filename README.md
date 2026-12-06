@@ -30,7 +30,7 @@ The name is meant to be said aloud: the **c** is *see*, and *seen* sounds like *
 - **Colours come from your CSS.** Set up to three variables (ink, background, accent) and everything else, charts included, is derived. Light, dark or a theme you have not made yet.
 - **One coordinate system for 2D and 3D.** A flat diagram is a scene seen from the front.
 - **Static first, scrubbable.** A scene is a function of time, so playing, pausing, stepping and rendering one frame all work the same way.
-- **Small and dependency free**, split into packs: devices, charts, flowcharts, waves, optics, maths.
+- **Small and dependency free**, split into packs: devices, charts, flowcharts, UML diagrams, waves, optics, maths.
 - **Not a 3D engine.** The output is SVG, so it suits figures and diagrams, not games, textured meshes or scenes with thousands of objects.
 
 ## Example
@@ -66,11 +66,12 @@ Without a browser, `renderStill(s, tl)` returns a standalone `<svg>` string.
 
 ## The packs
 
-Each pack adds ready-made parts. A chart or a flowchart is one call, and it takes its colours from the same three CSS variables:
+Each pack adds ready-made parts. A chart, a flowchart or a UML diagram is one call, and it takes its colours from the same three CSS variables:
 
 ```ts
 import { bars } from 'cseen/charts';
 import { flowchart } from 'cseen/flow';
+import { uml } from 'cseen/uml';
 
 s.add(bars({
   data: { 2023: [12, 19, 7, 15], 2024: [14, 22, 11, 19] },
@@ -84,6 +85,13 @@ s.add(flowchart([
   { label: 'sign in', to: ['signed in?'] },
   { label: 'home', kind: 'end' },
 ]));
+
+s.add(uml({
+  kind: 'state',
+  nodes: { a: { state: 'closed' }, b: { state: 'open' } },
+  edges: [{ from: 'a', to: 'b', label: 'push' }],
+  wide: ['a b'],
+}));
 ```
 
 The figures below are drawn with these packs.
