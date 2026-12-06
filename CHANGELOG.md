@@ -2,7 +2,7 @@
 
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/), and the project will follow [Semantic Versioning](https://semver.org/) once it reaches 1.0.
 
-## Unreleased
+## 0.2.0 - 2026-12-06
 
 - `cseen/uml`: use case, class, state and activity diagrams with the notation of UML, from one description. `uml(spec)` takes actors, use cases, classes with compartments and stereotypes, states, actions, decisions, start and end points, lanes, plain boxes and frames with a title tab, and lines with inheritance, composition, aggregation, open and solid arrows, dashes, words and multiplicities. `uml(spec, { narrow: true })` draws the same description for a phone, at most 358 px wide with text of 12 px. Lines go through no box, and the defaults of UML (a dashed line for a «keyword», a hollow triangle towards an interface, no head between an actor and a use case) apply unless you say otherwise.
 - In a `uml` diagram, a line between two nodes of a frame stays inside the frame.

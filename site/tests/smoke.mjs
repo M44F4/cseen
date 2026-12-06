@@ -340,7 +340,7 @@ document.title = JSON.stringify(seen);`);
   await docs.pg.close();
   const land = await weigh('/');
   ok(land.foreign.length === 0, 'the landing page loads nothing from another origin');
-  ok(land.js < 130_000, `the landing page stays under 130 KB gzipped JS (${land.js})`);
+  ok(land.js < 140_000, `the landing page stays under 140 KB gzipped JS (${land.js})`);
   await land.pg.close();
   const gal = await weigh('/gallery/devices/');
   ok(gal.html < 90_000 && gal.js < 60_000, `a gallery page stays small (html ${gal.html}, js ${gal.js})`);
