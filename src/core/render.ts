@@ -346,11 +346,20 @@ function emitGround(p: Prim, fit: Fit, T: (p: V3) => V2, cam: Camera, size: [num
     const X = T([1, 0, 0]), Y = T([0, 1, 0]);
     const px = (Math.hypot(X[0] - O[0], X[1] - O[1]) + Math.hypot(Y[0] - O[0], Y[1] - O[1])) / 2; // pixels per world unit
     const st = g.step ?? [0.25, 0.5, 1, 2, 4, 8].reduce((a, b) => (Math.abs(Math.log((b * px) / 16)) < Math.abs(Math.log((a * px) / 16)) ? b : a));
-    const m = [(X[0] - O[0]) * st, (X[1] - O[1]) * st, (Y[0] - O[0]) * st, (Y[1] - O[1]) * st, O[0], O[1]].map(n4).join(' ');
-    const w = n4(2 / (px * st)); // lines sit on tile edges, so they are drawn double width to survive tile clipping
-    const id = `szg-${p.key}`;
-    const op = p.opacity < 1 ? ` style="opacity:${n4(p.opacity)}"` : '';
-    return `<defs><pattern id="${id}" patternUnits="userSpaceOnUse" width="1" height="1" patternTransform="matrix(${m})"><path class="cn-gl" style="stroke-width:calc(${w} * var(--cn-k,1))" d="M0 0H1M0 0V1"/></pattern></defs><rect${op} x="0" y="0" width="${size[0]}" height="${size[1]}" fill="url(#${id})"/>`;
+    // plain lines over the visible part of the floor: a tiled pattern under a sheared transform draws blotches in Firefox
+    const a = X[0] - O[0], b = Y[0] - O[0], c = X[1] - O[1], dd = Y[1] - O[1], det = a * dd - b * c;
+    const none = '<path class="cn-gl cn-gl-line" d=""/>'; // the floor is still an item, it just has no lines
+    if (Math.abs(det) < 1e-6) return none; // seen edge-on, the floor is a line
+    const back = (sx: number, sy: number): [number, number] => [(dd * (sx - O[0]) - b * (sy - O[1])) / det, (a * (sy - O[1]) - c * (sx - O[0])) / det];
+    const cs = [back(0, 0), back(size[0], 0), back(0, size[1]), back(size[0], size[1])];
+    const lo = [Math.min(...cs.map((q) => q[0])), Math.min(...cs.map((q) => q[1]))], hi = [Math.max(...cs.map((q) => q[0])), Math.max(...cs.map((q) => q[1]))];
+    const at = (u: number, v: number) => `${n1(O[0] + a * u + b * v)} ${n1(O[1] + c * u + dd * v)}`;
+    if ((hi[0] - lo[0] + hi[1] - lo[1]) / st > 600) return none; // nearly edge-on: thousands of lines closer than a pixel
+    let d = '';
+    for (let u = Math.ceil(lo[0] / st) * st; u <= hi[0]; u += st) d += `M${at(u, lo[1])}L${at(u, hi[1])}`;
+    for (let v = Math.ceil(lo[1] / st) * st; v <= hi[1]; v += st) d += `M${at(lo[0], v)}L${at(hi[0], v)}`;
+    const op = p.opacity < 1 ? `opacity:${n4(p.opacity)};` : '';
+    return `<path class="cn-gl cn-gl-line" style="${op}stroke-width:calc(1 * var(--cn-k,1))" d="${d}"/>`;
   }
   const ext = g.extent ?? 10, st = g.step ?? 1;
   let d = '';
