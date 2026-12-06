@@ -58,6 +58,10 @@
       "types": "./dist/flow/index.d.ts",
       "import": "./dist/flow/index.js"
     },
+    "./uml": {
+      "types": "./dist/uml/index.d.ts",
+      "import": "./dist/uml/index.js"
+    },
     "./cseen.css": "./dist/cseen.css"
   },
   "files": [
@@ -66,7 +70,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.build.json && mkdir -p dist && cp src/theme/cseen.css dist/cseen.css",
     "typecheck": "tsc --noEmit",
-    "test": "node --test test/",
+    "test": "node --test \"test/*.test.ts\"",
     "docs:dev": "npm --prefix site run dev",
     "docs:serve": "npm --prefix site run serve",
     "docs:build": "npm --prefix site run build",

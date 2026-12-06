@@ -1,14 +1,15 @@
-import { Face, Group, Path, type NodeOpts, type Point, type Prim } from '../core/nodes.ts';
+import { Face, Group, LinkArea, Path, type NodeOpts, type Point, type Prim } from '../core/nodes.ts';
 import type { V3 } from '../core/math.ts';
-import { SvgPlane, colourOf, esc, BG, K } from '../draw/svgplane.ts';
+import { Words, FS, CW, LH, lines, widest } from '../draw/words.ts';
+import { HeadMark, type LineHead } from '../draw/heads.ts';
 import { force, layered, reroute, tree as treeLayout, type Box2, type LayoutOpts, type P2, type TreeData } from './layout.ts';
 
 export type { TreeData };
 
-/* text is drawn on a plane, so it grows and shrinks with the diagram and always fits its box */
-export const FS = 0.3, CW = FS * 0.6, LH = FS * 1.25;
-const lines = (t: string) => t.split('\n');
-export const widest = (t: string) => Math.max(1, ...lines(t).map((l) => l.length));
+export { FS, CW, LH, widest, Words };
+
+/** the height of the words on a line */
+export const wordH = (t: string) => FS + 0.2 + (lines(t).length - 1) * LH;
 
 /** The look of a node. */
 export type Shape = 'box' | 'round' | 'diamond' | 'circle';
@@ -21,6 +22,8 @@ export interface NodeSpec {
   role?: string;
   /** how strongly the role colour fills the shape, 0 to 1. Animatable. */
   fill?: number;
+  /** makes the node a link to this address: one Tab stop, named after its label. Unsafe addresses such as `javascript:` are refused. */
+  href?: string;
 }
 
 /** Options of `Diagram.edge`. */
@@ -73,24 +76,6 @@ function outline(shape: Shape, w: number, h: number): V3[] {
   return out;
 }
 
-/** Text centred on a plane, with an optional background so it can sit on a line. */
-class Words extends SvgPlane {
-  text: string;
-  tone: string;
-  back: boolean;
-  constructor(text: string, size: [number, number], o: NodeOpts & { role?: string; back?: boolean }) {
-    super({ ...o, size }, size);
-    this.text = text;
-    this.tone = o.role ?? 'ink';
-    this.back = !!o.back;
-  }
-  draw(W: number, H: number): string {
-    const ls = lines(this.text), fs = FS * K, lh = LH * K, y0 = H / 2 - ((ls.length - 1) * lh) / 2 + fs * 0.34;
-    const bg = this.back ? `<rect x="0" y="0" width="${W}" height="${H}" rx="${H * 0.25}" fill="${BG}" fill-opacity="0.9"/>` : '';
-    return bg + ls.map((l, i) => `<text x="${W / 2}" y="${y0 + i * lh}" text-anchor="middle" font-size="${fs}" fill="${colourOf(this.tone)}">${esc(l)}</text>`).join('');
-  }
-}
-
 /**
  * One box of a diagram: a shape and the words in it. It sits where the layout put it. Animate `opacity`, `fill`, or
  * move it with `pos`, `scale` and `rot` as with any node.
@@ -113,6 +98,7 @@ export class DiagramNode extends Group {
     const [w, h] = this.box;
     this.face = this.add(new Face(outline(this.shape, w, h), { role: o.role, fill: o.fill ?? 0.14, shade: false, layer: 0 }));
     this.add(new Words(label, [w, h], { at: [-w / 2, 0, -h / 2], layer: 2 }));
+    if (o.href) this.add(new LinkArea(outline(this.shape, w, h), o.href, label));
     this.props.fill = o.fill ?? 0.14;
   }
   collect(out: Prim[]) {
@@ -143,21 +129,25 @@ export class DiagramEdge extends Group {
   sync: () => void = () => {};
   private line: Path;
   private word?: Words;
-  constructor(from: string, to: string, o: EdgeSpec & { role: string }) {
+  private tip?: HeadMark;
+  /** `head` draws a line end in the diagram's own size instead of `arrow` (used by sequence diagrams) */
+  constructor(from: string, to: string, o: EdgeSpec & { role: string; head?: LineHead }) {
     super({ layer: -1 });
     this.from = from;
     this.to = to;
-    this.line = this.add(new Path([], { role: o.role, arrow: o.arrow === false ? undefined : (o.arrow ?? 'end'), dash: o.dash, flow: o.flow, width: 1.4, layer: -1 }));
+    this.line = this.add(new Path([], { role: o.role, arrow: o.arrow === false || o.head ? undefined : (o.arrow ?? 'end'), dash: o.dash, flow: o.flow, width: 1.4, layer: -1 }));
+    if (o.head) this.tip = this.add(new HeadMark(o.head, o.role));
     if (o.label) {
       const w = widest(o.label) * CW + 0.3;
-      this.word = this.add(new Words(o.label, [w, FS + 0.2], { role: o.role === 'ink' ? 'faint' : o.role, back: true, layer: 3 }));
+      this.word = this.add(new Words(o.label, [w, wordH(o.label)], { role: o.role === 'ink' ? 'faint' : o.role, back: true, layer: 3 }));
     }
     this.props.draw = 1;
   }
   /** called by the diagram after every layout */
   setRoute(r: P2[]) {
     this.route = r;
-    this.line.pts = r.map(([x, z]): Point => [x, 0, z]);
+    const drawn = this.tip && r.length > 1 ? [...r.slice(0, -1), this.tip.aim(r[r.length - 1], r[r.length - 2])] : r;
+    this.line.pts = drawn.map(([x, z]): Point => [x, 0, z]);
     if (this.word) {
       // on a horizontal run the word sits on the line; on a vertical one it sits beside it, outside, so it never covers a neighbour
       const [w, h] = this.word.size;
@@ -183,6 +173,7 @@ export class DiagramEdge extends Group {
   }
   collect(out: Prim[]) {
     this.line.props.draw = this.props.draw;
+    if (this.tip) this.tip.props.opacity = (this.props.draw as number) > 0.98 ? 1 : 0;
     if (this.word) this.word.props.opacity = (this.props.draw as number) >= 1 ? 1 : 0;
     super.collect(out);
   }

@@ -15,6 +15,7 @@ const allowed: Record<string, string[]> = {
   charts: ['core', 'draw', 'anim'],
   math: ['core', 'draw', 'anim'],
   flow: ['core', 'draw', 'anim'],
+  uml: ['core', 'draw', 'anim'],
 };
 const root = resolve(import.meta.dirname, '..', 'src');
 

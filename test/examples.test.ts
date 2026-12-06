@@ -8,6 +8,7 @@ import * as waves from '../src/waves/index.ts';
 import * as optics from '../src/optics/index.ts';
 import * as math from '../src/math/index.ts';
 import * as flow from '../src/flow/index.ts';
+import * as uml from '../src/uml/index.ts';
 import { run } from '../site/src/lib/run.ts';
 import { withImports } from '../site/src/demos/code.ts';
 import { createProgram, extract } from '../site/scripts/api-lib.ts';
@@ -20,10 +21,10 @@ import path from 'node:path';
  * reads them with the same extractor the reference uses, adds the imports, and runs every one.
  */
 const root = fileURLToPath(new URL('../', import.meta.url));
-const ns = { '': core, devices, ui, charts, waves, optics, math, flow } as never;
+const ns = { '': core, devices, ui, charts, waves, optics, math, flow, uml } as never;
 const names = (m: object) => Object.keys(m).filter((k) => k !== 'default');
-const NAMES = { '': names(core), devices: names(devices), ui: names(ui), charts: names(charts), waves: names(waves), optics: names(optics), math: names(math), flow: names(flow) };
-const packs = { core: 'src/index.ts', devices: 'src/devices/index.ts', ui: 'src/ui/index.ts', charts: 'src/charts/index.ts', waves: 'src/waves/index.ts', optics: 'src/optics/index.ts', math: 'src/math/index.ts', flow: 'src/flow/index.ts' };
+const NAMES = { '': names(core), devices: names(devices), ui: names(ui), charts: names(charts), waves: names(waves), optics: names(optics), math: names(math), flow: names(flow), uml: names(uml) };
+const packs = { core: 'src/index.ts', devices: 'src/devices/index.ts', ui: 'src/ui/index.ts', charts: 'src/charts/index.ts', waves: 'src/waves/index.ts', optics: 'src/optics/index.ts', math: 'src/math/index.ts', flow: 'src/flow/index.ts', uml: 'src/uml/index.ts' };
 const program = createProgram(root, Object.values(packs).map((p) => path.join(root, p)));
 const entries: Record<string, Entry[]> = Object.fromEntries(Object.entries(packs).map(([k, p]) => [k, extract(program, path.join(root, p), root)]));
 

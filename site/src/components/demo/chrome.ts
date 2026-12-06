@@ -60,7 +60,7 @@ export function windowHtml(d: Demo, o: ChromeOpts): string {
     <div class="dm-main">
       <div class="dm-tabs" role="tablist" aria-label="Figure or code"><button type="button" role="tab" id="${o.uid}-t-fig" aria-controls="${o.uid}-p-fig" aria-selected="true" data-tab="fig">Figure</button><button type="button" role="tab" id="${o.uid}-t-code" aria-controls="${o.uid}-p-code" aria-selected="false" data-tab="code" tabindex="-1">Code</button></div>
       <div class="dm-pane" role="tabpanel" id="${o.uid}-p-fig" aria-labelledby="${o.uid}-t-fig" data-pane="fig">
-        <div class="dm-view" style="aspect-ratio:${w} / ${h}">${o.still}</div>
+        <div class="dm-view" style="aspect-ratio:${w} / ${h}${d.pack === 'uml' ? `;width:min(100%, ${w}px);margin-inline:auto` : ''}">${o.still}</div>
         <div class="dm-tools"><div class="dm-views" role="group" aria-label="View">${VIEWS.map(([k, t]) => `<button type="button" data-view="${k}" aria-pressed="false">${t}</button>`).join('')}</div>${play}</div>
         <p class="dm-hint">Drag to turn, scroll or pinch to zoom, double click to reset.</p>
       </div>

@@ -19,6 +19,7 @@ import * as waves from '../../src/waves/index.ts';
 import * as optics from '../../src/optics/index.ts';
 import * as math from '../../src/math/index.ts';
 import * as flow from '../../src/flow/index.ts';
+import * as uml from '../../src/uml/index.ts';
 import { site } from '../src/config.ts';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
@@ -33,6 +34,7 @@ export const packs = [
   { id: 'optics', title: 'Optics', entry: 'src/optics/index.ts', path: 'optics', blurb: 'Pinhole camera frusta and stereo rigs.' },
   { id: 'math', title: 'Maths', entry: 'src/math/index.ts', path: 'math', blurb: 'Graphs, matrices, transforms, vector fields, number lines and the unit circle.' },
   { id: 'flow', title: 'Graphs and flow', entry: 'src/flow/index.ts', path: 'flow', blurb: 'Flowcharts, trees and networks that lay themselves out, with edges that trace on and carry pulses.' },
+  { id: 'uml', title: 'UML', entry: 'src/uml/index.ts', path: 'uml', blurb: 'Use case, class, state and activity diagrams with the notation of UML, drawn wide or narrow from one description, with a check for overlaps.' },
 ];
 
 const mode = process.argv.includes('--strict') ? 'strict' : process.argv.includes('--check') ? 'check' : 'write';
@@ -50,7 +52,7 @@ const put = (file: string, text: string) => {
 };
 
 const names = (ns: object) => Object.keys(ns).filter((k) => k !== 'default');
-const NAMES: Record<string, string[]> = { '': names(core), devices: names(devices), ui: names(ui), charts: names(charts), waves: names(waves), optics: names(optics), math: names(math), flow: names(flow) };
+const NAMES: Record<string, string[]> = { '': names(core), devices: names(devices), ui: names(ui), charts: names(charts), waves: names(waves), optics: names(optics), math: names(math), flow: names(flow), uml: names(uml) };
 
 // every pack first, so a type used in one pack can link to its page in another
 const extracted = packs.map((p) => ({ p, entries: extract(program, path.join(root, p.entry), root) }));

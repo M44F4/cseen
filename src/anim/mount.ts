@@ -1,6 +1,6 @@
 import type { Scene } from '../core/scene.ts';
 import type { Timeline } from './timeline.ts';
-import { esc } from '../core/render.ts';
+import { esc, linkHtml, type LinkItem } from '../core/render.ts';
 
 /** Options of `mount`. */
 export interface MountOpts {
@@ -69,6 +69,7 @@ export function mount(target: Element, scene: Scene, o: MountOpts = {}): Player 
     target.appendChild(svg);
   }
   svg.setAttribute('viewBox', `0 0 ${scene.size[0]} ${scene.size[1]}`);
+  const active = typeof document === 'undefined' ? null : document.activeElement, focused = active && svg.contains?.(active) ? active.getAttribute('href') : null; // a server-rendered link the reader is on
   svg.replaceChildren(); // take over from any server-rendered markup of the same scene
   let head: Element | null = null;
   if (scene.title) {
@@ -83,11 +84,46 @@ export function mount(target: Element, scene: Scene, o: MountOpts = {}): Player 
     svg.setAttribute('aria-hidden', 'true');
   }
 
+  // Links keep one element each, after the drawing, and are changed in place: replacing or moving one would drop keyboard focus.
+  const linkEls = new Map<string, SVGAElement>();
+  const setAttr = (el: Element, k: string, v: string) => { if (el.getAttribute(k) !== v) el.setAttribute(k, v); };
+  let linked = false;
+  /** with links the picture is a group and only its drawing is hidden from screen readers; without, it is one image */
+  const setLinked = (on: boolean) => {
+    if (on === linked) return;
+    linked = on;
+    if (on) { svg!.setAttribute('role', 'group'); svg!.removeAttribute('aria-hidden'); }
+    else if (scene.title) svg!.setAttribute('role', 'img');
+    else { svg!.removeAttribute('role'); svg!.setAttribute('aria-hidden', 'true'); }
+    for (const { el, hud } of els.values()) if (on && !hud) el.setAttribute('aria-hidden', 'true'); else el.removeAttribute('aria-hidden');
+  };
+  const drawLinks = (links: LinkItem[]) => {
+    const keys = new Set(links.map((l) => l.key));
+    for (const [k, el] of linkEls) if (!keys.has(k)) { el.remove(); linkEls.delete(k); }
+    let next: Element | null = null; // from the last one back, so each new link goes in before one that is already in place
+    for (const l of [...links].reverse()) {
+      let a = linkEls.get(l.key);
+      if (!a) {
+        const g = document.createElementNS(NS, 'g');
+        g.innerHTML = linkHtml(l);
+        a = g.firstElementChild as SVGAElement;
+        svg!.insertBefore(a, next);
+        linkEls.set(l.key, a);
+      }
+      setAttr(a, 'href', l.href);
+      setAttr(a, 'aria-label', l.name);
+      setAttr(a.firstElementChild!, 'd', l.d);
+      next = a;
+    }
+  };
+
   // Each drawn item keeps its own element. A frame only replaces the ones whose markup changed.
-  const els = new Map<string, { html: string; el: SVGGElement }>();
+  const els = new Map<string, { html: string; el: SVGGElement; hud?: boolean }>();
   /** brings the page's elements in line with the scene's current frame, replacing only items whose markup changed */
   const draw = () => {
     const f = scene.frame();
+    setLinked(f.links.length > 0);
+    drawLinks(f.links);
     const wanted: SVGGElement[] = [];
     const seen = new Set<string>();
     for (const it of f.items) {
@@ -97,7 +133,8 @@ export function mount(target: Element, scene: Scene, o: MountOpts = {}): Player 
         rec?.el.remove();
         const g = document.createElementNS(NS, 'g') as SVGGElement;
         g.innerHTML = it.html;
-        rec = { html: it.html, el: g };
+        if (linked && !it.hud) g.setAttribute('aria-hidden', 'true');
+        rec = { html: it.html, el: g, hud: it.hud };
         els.set(it.key, rec);
       }
       wanted.push(rec.el);
@@ -176,6 +213,7 @@ export function mount(target: Element, scene: Scene, o: MountOpts = {}): Player 
   }
 
   show(reduce || o.autoplay === false ? rest : 0);
+  if (focused !== null) [...linkEls.values()].find((a) => a.getAttribute('href') === focused)?.focus({ preventScroll: true });
   if (!reduce && o.autoplay !== false) p.play();
   return p;
 }

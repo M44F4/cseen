@@ -59,7 +59,7 @@ export default defineConfig({
         { label: 'Concepts', collapsed: true, items: [{ autogenerate: { directory: 'concepts' } }, { slug: 'glossary' }] },
         { label: 'Guides', collapsed: true, items: [{ autogenerate: { directory: 'guides' } }, { slug: 'troubleshooting' }] },
         { label: 'Try it', collapsed: true, items: [{ slug: 'playground' }, { slug: 'examples' }] },
-        { label: 'Gallery', collapsed: true, items: ['core', 'shapes', 'objects', 'devices', 'ui', 'charts', 'waves', 'optics', 'math', 'flow'].map((p) => ({ slug: `gallery/${p}` })) },
+        { label: 'Gallery', collapsed: true, items: ['core', 'shapes', 'objects', 'devices', 'ui', 'charts', 'waves', 'optics', 'math', 'flow', 'uml'].map((p) => ({ slug: `gallery/${p}` })) },
         // the pages carry their own labels and order, so a page that is briefly missing cannot break the sidebar
         { label: 'Reference', collapsed: true, items: [{ autogenerate: { directory: 'reference' } }, { slug: 'cheat-sheet', label: 'Cheat sheet' }] },
       ],
@@ -71,7 +71,7 @@ export default defineConfig({
     resolve: {
       alias: [
         { find: /^cseen\/cseen\.css$/, replacement: src('theme/cseen.css') },
-        { find: /^cseen\/(devices|ui|charts|waves|optics|math|flow)$/, replacement: src("$1/index.ts") },
+        { find: /^cseen\/(devices|ui|charts|waves|optics|math|flow|uml)$/, replacement: src("$1/index.ts") },
         { find: /^cseen$/, replacement: src('index.ts') },
         { find: /^cseen\/all$/, replacement: src('all.ts') },
       ],

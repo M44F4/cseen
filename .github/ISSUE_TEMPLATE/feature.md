@@ -8,4 +8,4 @@ labels: enhancement
 
 **What you do today instead.**
 
-**Where it would live.** The core, or one of the packs (`devices`, `ui`, `charts`, `waves`, `optics`, `math`, `flow`).
+**Where it would live.** The core, or one of the packs (`devices`, `ui`, `charts`, `waves`, `optics`, `math`, `flow`, `uml`).

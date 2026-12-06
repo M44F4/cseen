@@ -4,6 +4,15 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## Unreleased
 
+- `cseen/uml`: use case, class, state and activity diagrams with the notation of UML, from one description. `uml(spec)` takes actors, use cases, classes with compartments and stereotypes, states, actions, decisions, start and end points, lanes, plain boxes and frames with a title tab, and lines with inheritance, composition, aggregation, open and solid arrows, dashes, words and multiplicities. `uml(spec, { narrow: true })` draws the same description for a phone, at most 358 px wide with text of 12 px. Lines go through no box, and the defaults of UML (a dashed line for a «keyword», a hollow triangle towards an interface, no head between an actor and a use case) apply unless you say otherwise.
+- In a `uml` diagram, a line between two nodes of a frame stays inside the frame.
+- `UmlEdge.role` colours a line and its head.
+- `problems()` and `check()` on `uml` and `sequence`: every box, label or line that sits on another, every text wider than its box or leaving the diagram, and a narrow diagram that is too wide. `check()` throws; `problems()` returns the whole list.
+- Nodes that are links: `href` on a diagram or sequence node and on a `uml` node. A linked node is one Tab stop with a readable name and a visible focus outline, however many pieces it is drawn as. A picture with links is a labelled group whose drawing is hidden from screen readers; one without links keeps its markup. Links work with `mount`, keep keyboard focus when it redraws, and an address such as `javascript:` is refused.
+- `Sequence`: `extent()`, which includes the words of a message to itself; `opt`, `loop` and `alt` blocks; `narrow` for phones, which wraps words and puts alternate boxes on a second row; notes and messages are part of the same overlap check. Calls are drawn with a filled head and replies dashed with an open one.
+- A `hud` or `hudPlane` in a picture that also has links stays readable to screen readers: only the drawing is hidden.
+- Docs: the UML page shows each diagram next to its code, and the gallery has a UML section.
+- `npm test` runs `test/*.test.ts`, so it works with Node 22 as well as newer versions.
 - `hud(text, { anchor, pad })` and the `Hud` node: text pinned to a point of the frame, such as a caption in a corner. The camera, zoom and fit do not move it, it is drawn above the scene in the same `<svg>`, and `fadeIn`, `fadeOut`, `typeOn` and `tween` animate it.
 - `hudPlane(svg | draw(W, H), { anchor, pad, dx, dy, size })` and the `HudPlane` class: a drawing pinned to the frame, like `hud` but for SVG. Give it SVG source or a `draw` function, or subclass `HudPlane` and override `draw` to redraw from `props` each frame, so a `tween` can drive them. Works in `renderStill` and `mount`.
 

@@ -13,10 +13,11 @@ import * as waves from '../../../../src/waves/index.ts';
 import * as optics from '../../../../src/optics/index.ts';
 import * as math from '../../../../src/math/index.ts';
 import * as flow from '../../../../src/flow/index.ts';
+import * as uml from '../../../../src/uml/index.ts';
 import { RunError, run, type Namespaces } from '../../lib/run.ts';
 import { applyPreset, isView } from '../demo/views.ts';
 
-const ns: Namespaces = { '': core, devices, ui, charts, waves, optics, math, flow };
+const ns: Namespaces = { '': core, devices, ui, charts, waves, optics, math, flow, uml };
 const view = document.getElementById('view')!;
 const root = document.documentElement;
 const parent = window.parent;

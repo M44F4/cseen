@@ -16,13 +16,14 @@ The core is small: it draws, sorts, animates and mounts. Everything else is a **
 | `@@pkg@@/waves` | sine, longitudinal, standing, rings, directional (sonar), cone, spherical, plane, interference, echo |
 | `@@pkg@@/optics` | pinhole camera with image plane and focal length, stereo rig with disparity and depth |
 | `@@pkg@@/math` | graph with tangent and Riemann sums, matrices and their product, plane under a matrix, vector fields, number line, unit circle |
-| `@@pkg@@/flow` | diagram with automatic layout (layered, tree, force), flowchart, tree, edges that trace on and carry a pulse |
+| `@@pkg@@/flow` | diagram with automatic layout (layered, tree, force), flowchart, tree, edges that trace on and carry a pulse, sequence diagrams |
+| `@@pkg@@/uml` | use case, class, state and activity diagrams with the notation of UML, wide or narrow from one description, with an overlap check |
 
 A page that only needs a monitor does not load the chart code.
 
 ## Where things belong
 
-If it is a physical object it is `devices`. If it lives inside a screen it is `ui`. If it takes numbers and draws them it is `charts`. If it moves through space it is `waves`. If it is boxes and arrows that should place themselves it is `flow`.
+If it is a physical object it is `devices`. If it lives inside a screen it is `ui`. If it takes numbers and draws them it is `charts`. If it moves through space it is `waves`. If it is boxes and arrows that should place themselves it is `flow`. If it is UML, with actors, classes and states, it is `uml`.
 
 ## Imports only point downward
 
@@ -45,4 +46,4 @@ screen.put(progress({ kind: 'ring', value: 0.7 }), { at: [0.7, 0.1], width: 0.25
 s.add(ground());
 ```
 
-The reference has a page per pack: [core](/reference/core/), [devices](/reference/devices/), [UI](/reference/ui/), [charts](/reference/charts/), [waves](/reference/waves/), [optics](/reference/optics/) [maths](/reference/math/) and [graphs and flow](/reference/flow/).
+The reference has a page per pack: [core](/reference/core/), [devices](/reference/devices/), [UI](/reference/ui/), [charts](/reference/charts/), [waves](/reference/waves/), [optics](/reference/optics/) [maths](/reference/math/) [graphs and flow](/reference/flow/) and [UML](/reference/uml/).

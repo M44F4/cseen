@@ -1,6 +1,6 @@
 import type { Scene, Timeline } from '../../../src/index.ts';
 
-export type Pack = 'core' | 'shapes' | 'objects' | 'devices' | 'ui' | 'charts' | 'waves' | 'optics' | 'math' | 'flow';
+export type Pack = 'core' | 'shapes' | 'objects' | 'devices' | 'ui' | 'charts' | 'waves' | 'optics' | 'math' | 'flow' | 'uml';
 export type Opts = Record<string, unknown>;
 export interface Made { s: Scene; tl?: Timeline }
 
@@ -43,4 +43,5 @@ export const PACKS: { id: Pack; title: string; blurb: string; lib?: boolean }[] 
   { id: 'optics', title: 'Optics', blurb: 'Pinhole camera, focal length and stereo depth.' },
   { id: 'math', title: 'Maths', blurb: 'Graphs, matrices, planes under a matrix, fields and circles.' },
   { id: 'flow', title: 'Graphs and flow', blurb: 'Flowcharts, trees and networks that lay themselves out.' },
+  { id: 'uml', title: 'UML diagrams', blurb: 'Use cases, classes, states and activities, drawn wide or narrow, with a check for overlaps.' },
 ];

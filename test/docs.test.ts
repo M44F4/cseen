@@ -11,11 +11,12 @@ import * as waves from '../src/waves/index.ts';
 import * as optics from '../src/optics/index.ts';
 import * as math from '../src/math/index.ts';
 import * as flow from '../src/flow/index.ts';
+import * as uml from '../src/uml/index.ts';
 import { run } from '../site/src/lib/run.ts';
 import { site } from '../site/src/config.ts';
 
 const docs = fileURLToPath(new URL('../site/src/content/docs/', import.meta.url));
-const ns = { '': core, devices, ui, charts, waves, optics, math, flow } as never;
+const ns = { '': core, devices, ui, charts, waves, optics, math, flow, uml } as never;
 
 /** the hand-written pages: the reference folder is generated at build time and may not exist yet */
 function files(dir: string): string[] {

@@ -8,13 +8,14 @@ import * as waves from '../src/waves/index.ts';
 import * as optics from '../src/optics/index.ts';
 import * as math from '../src/math/index.ts';
 import * as flow from '../src/flow/index.ts';
+import * as uml from '../src/uml/index.ts';
 import { run, compile, rewriteImports, RunError } from '../site/src/lib/run.ts';
 import { encodeCode, decodeCode } from '../site/src/lib/share.ts';
 import { assetDemos } from '../site/src/demos/registry/assets.ts';
 import { region, withImports } from '../site/src/demos/code.ts';
 import { readFileSync } from 'node:fs';
 
-const ns = { '': core, devices, ui, charts, waves, optics, math, flow } as never;
+const ns = { '': core, devices, ui, charts, waves, optics, math, flow, uml } as never;
 const norm = (svg: string) => svg.replace(/\b(szg|szp|szc)-?[\w-]*\d[\w-]*/g, '$1');
 const fails = (code: string): RunError => { try { run(code, ns); } catch (e) { return e as RunError; } throw new Error('expected an error'); };
 
@@ -29,7 +30,7 @@ test('the hand-written examples run in the playground exactly as they are shown'
   // their code is cut out of the demo file, so a helper left outside the cut shows up here as an undefined name
   const source = readFileSync(new URL('../site/src/demos/scenes.ts', import.meta.url), 'utf8');
   const names = (o: object) => Object.keys(o).filter((k) => k !== 'default');
-  const packs = { '': names(core), devices: [...names(devices).filter((k) => k !== 'document'), 'paper'], ui: names(ui), charts: names(charts), waves: names(waves), optics: names(optics), math: names(math), flow: names(flow) };
+  const packs = { '': names(core), devices: [...names(devices).filter((k) => k !== 'document'), 'paper'], ui: names(ui), charts: names(charts), waves: names(waves), optics: names(optics), math: names(math), flow: names(flow), uml: names(uml) };
   let seen = 0;
   for (const m of source.matchAll(/export const \w+ = \(\): Made => \{\n\s*\/\/ #region (\w+)/g)) {
     const code = withImports(region(source, m[1]), packs).replace(/^import \{([^}]*)\} from/gm, (_x, n: string) => `import {${n.replace(/\bpaper\b/, 'document as paper')}} from`);

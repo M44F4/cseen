@@ -201,6 +201,42 @@ A message with `reply: true` is dashed. A message whose `from` and `to` are the 
 
 The spacing is worked out from the labels, so none of them overlap: lifelines move apart as far as the longest label between them needs. The result has `messages` (the arrows in order), `nodes` (the participant boxes by id), `lifelines` and `notes`. They are scene nodes like those of a diagram, so `draw(q.messages[0], 0.5)` traces a message on and `pulse(q.messages[0].rail())` sends a dot along it.
 
+### Blocks, size and phones
+
+A step of `messages` can also be a block that happens under a condition. `opt` may happen, `loop` repeats and `alt` happens instead of what is in `otherwise`. A block is drawn in a frame with a tab and the condition in square brackets, and it can hold other blocks.
+
+```ts
+import { Scene } from '@@pkg@@';
+import { sequence } from '@@pkg@@/flow';
+
+const s = new Scene({ view: 'front', size: [420, 360] });
+s.add(sequence({
+  participants: ['app', 'api'],
+  messages: [
+    { from: 'app', to: 'api', label: 'sign in' },
+    { alt: 'valid', messages: [{ from: 'api', to: 'app', label: 'session', reply: true }], otherwise: { when: 'otherwise', messages: [{ from: 'api', to: 'app', label: 'refused', reply: true }] } },
+  ],
+}));
+```
+
+A call is drawn with a solid line and a filled head, a reply dashed with an open head, as UML does.
+
+`q.extent()` gives the width and height of the whole picture in diagram units, the same as on a `Diagram`, and it includes every word, even the label of a message a participant sends to itself. At 40 pixels to the unit, text comes out at 12 px:
+
+```ts
+import { Scene } from '@@pkg@@';
+import { sequence } from '@@pkg@@/flow';
+
+const q = sequence({ participants: ['a', 'b'], messages: [{ from: 'b', to: 'b', label: 'think about it' }] });
+const [w, h] = q.extent();
+const s = new Scene({ view: 'front', size: [Math.ceil(w * 40) + 16, Math.ceil(h * 40) + 16], padding: 8 });
+s.add(q);
+```
+
+`sequence(spec, { narrow: true })` draws the same description for a phone: at most 358 pixels wide with text of 12 px. Words wrap, and alternate participant boxes go on a second row when they would not fit side by side. `q.problems()` lists every label, box or line that sits on another, and a narrow picture that is too wide. `q.check()` throws if there are any. If a diagram cannot fit, such as a participant with a name wider than the screen, `problems()` says so and the text is not shrunk.
+
+A participant can be a link: `{ id: 'api', href: '/api' }`. See [links](/concepts/uml/#links).
+
 ## Colour
 
 A node or edge takes a `role`, like everything else: `ink`, `faint`, `accent`, `s1` to `s8`, or a role you define in CSS. `diagram({ role })` sets the default for all of them. The colours come from the theme, so a diagram follows light and dark and any [theme](/concepts/theming/) with no extra work.
@@ -212,5 +248,6 @@ A node or edge takes a `role`, like everything else: `ink`, `faint`, `accent`, `
 - **A tree has one parent per node.** If a node has several parents, or the edges form a cycle, it hangs under the first edge that reaches it. The other edges are still drawn, between the places where their nodes ended up.
 - **Ids must be different.** Two nodes with the same id are refused. `flowchart` uses the label as the id, so give a step an `id` if its label repeats.
 - **An edge needs two different nodes.** A node that points at itself is refused with an error.
+- **Nodes can be links.** `d.node(id, label, { href })` makes a node one Tab stop with a visible focus outline. Only relative, `http`, `https`, `mailto` and `tel` addresses are accepted.
 - **Sequence diagrams are placed once.** `sequence` lays out its boxes, lifelines and arrows when you make it. They are ordinary scene nodes, but moving a participant does not move its lifeline or messages.
 - **Nodes lie in one plane.** A diagram is flat. Put it in a 3D scene by rotating the whole diagram, as you would any node.

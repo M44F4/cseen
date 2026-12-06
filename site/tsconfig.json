@@ -15,7 +15,8 @@
       "cseen/waves": ["../src/waves/index.ts"],
       "cseen/optics": ["../src/optics/index.ts"],
       "cseen/math": ["../src/math/index.ts"],
-      "cseen/flow": ["../src/flow/index.ts"]
+      "cseen/flow": ["../src/flow/index.ts"],
+      "cseen/uml": ["../src/uml/index.ts"]
     }
   }
 }

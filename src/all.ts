@@ -7,3 +7,4 @@ export * from './optics/index.ts';
 export * from './charts/index.ts';
 export * from './math/index.ts';
 export * from './flow/index.ts';
+export * from './uml/index.ts';
