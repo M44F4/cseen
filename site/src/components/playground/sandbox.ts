@@ -108,6 +108,9 @@ export function createSandbox(host: HTMLElement, url: string, on: { time(t: Tick
           document.dispatchEvent(new CustomEvent('cn:pointer', { detail: { x: r.left + m.x, y: r.top + m.y, over: m.over === true } }));
         }
         break;
+      case 'stopped':
+        replace(typeof m.message === 'string' ? m.message.slice(0, 2000) : 'The code was stopped.');
+        break;
       case 'pong':
         if (pinging && !waiting) { pinging = false; disarmSilence(); }
         break;

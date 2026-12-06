@@ -14,7 +14,7 @@ import * as optics from '../../../../src/optics/index.ts';
 import * as math from '../../../../src/math/index.ts';
 import * as flow from '../../../../src/flow/index.ts';
 import * as uml from '../../../../src/uml/index.ts';
-import { RunError, run, type Namespaces } from '../../lib/run.ts';
+import { RunError, Stopped, run, type Namespaces } from '../../lib/run.ts';
 import { applyPreset, isView } from '../demo/views.ts';
 
 const ns: Namespaces = { '': core, devices, ui, charts, waves, optics, math, flow, uml };
@@ -108,6 +108,10 @@ addEventListener('message', (e: MessageEvent) => {
     case 'ping': post({ type: 'pong' }); break;
   }
 });
+
+const stopped = (e: unknown) => { if (e instanceof Stopped) post({ type: 'stopped', message: e.message }); };
+addEventListener('error', (e) => stopped(e.error));
+addEventListener('unhandledrejection', (e) => stopped(e.reason));
 
 /* the pointer, for the page's ring: the page gets no pointer events from inside this frame, so it is told where the pointer is and when it leaves */
 let ptr: { x: number; y: number } | null | undefined, ptrRaf = 0;
