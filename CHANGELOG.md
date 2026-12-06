@@ -13,6 +13,7 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 - A `hud` or `hudPlane` in a picture that also has links stays readable to screen readers: only the drawing is hidden.
 - The ground lattice of an orthographic camera is drawn as plain lines instead of a tiled pattern, which Firefox drew as blotches under a sheared view such as `iso`.
 - Docs: the UML page shows each diagram next to its code, and the gallery has a UML section.
+- Playground: a loop that never ends in a callback is stopped with a message instead of freezing the page in Firefox.
 - `npm test` runs `test/*.test.ts`, so it works with Node 22 as well as newer versions.
 - `hud(text, { anchor, pad })` and the `Hud` node: text pinned to a point of the frame, such as a caption in a corner. The camera, zoom and fit do not move it, it is drawn above the scene in the same `<svg>`, and `fadeIn`, `fadeOut`, `typeOn` and `tween` animate it.
 - `hudPlane(svg | draw(W, H), { anchor, pad, dx, dy, size })` and the `HudPlane` class: a drawing pinned to the frame, like `hud` but for SVG. Give it SVG source or a `draw` function, or subclass `HudPlane` and override `draw` to redraw from `props` each frame, so a `tween` can drive them. Works in `renderStill` and `mount`.

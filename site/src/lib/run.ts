@@ -52,7 +52,7 @@ export function compile(code: string, known: string[]): string {
   return js;
 }
 
-/** How long visitor code may run before it is stopped, in milliseconds. */
+/** How long visitor code may keep the thread without giving it back before it is stopped, in milliseconds. */
 const RUN_LIMIT_MS = 3000;
 /** keywords that start a statement, so a loop body that begins with one cannot take a `__tick(),` prefix */
 const STATEMENT_WORDS = /^(?:if|for|while|do|switch|try|throw|return|const|let|var|function|class|break|continue|else|with|import|export)$/;
@@ -154,14 +154,16 @@ function prevIndex(js: string, i: number): number {
   return j;
 }
 
-/** Runs the code. It should define `s` (a Scene), and may define `tl` (a Timeline). Code that runs longer than `limitMs` is stopped. */
+export class Stopped extends RunError {}
+
+/** Runs the code. It should define `s` (a Scene), and may define `tl` (a Timeline). A loop that keeps the thread past `limitMs` is stopped, here or in a callback. */
 export function run(code: string, ns: Namespaces, limitMs = RUN_LIMIT_MS): Ran {
   const js = guardLoops(compile(code, Object.keys(ns)));
-  // the guard counts only while this code runs: callbacks it leaves behind (a function the scene calls every frame) are not timed
-  let live = true, ticks = 0;
-  const t0 = performance.now();
+  // a stretch starts at the first loop step after the thread was given back, and ends when the stack empties
+  let open = true, ticks = 0, start = performance.now();
   const tick = () => {
-    if (live && (++ticks & 1023) === 0 && performance.now() - t0 > limitMs) throw new RunError(`This code ran for more than ${limitMs / 1000} seconds, so it was stopped. Check its loops for one that never ends.`);
+    if (!open) { open = true; start = performance.now(); queueMicrotask(() => { open = false; }); }
+    if ((++ticks & 1023) === 0 && performance.now() - start > limitMs) throw new Stopped(`This code ran for more than ${limitMs / 1000} seconds, so it was stopped. Check its loops for one that never ends.`);
   };
   // new Function adds two lines before the body
   const body = `${js}\n;return { scene: typeof s !== 'undefined' ? s : typeof scene !== 'undefined' ? scene : undefined, timeline: typeof tl !== 'undefined' ? tl : typeof timeline !== 'undefined' ? timeline : undefined };`;
@@ -173,7 +175,7 @@ export function run(code: string, ns: Namespaces, limitMs = RUN_LIMIT_MS): Ran {
     const syntax = err instanceof SyntaxError;
     throw new RunError(`${err.message || String(e)}${hint(err, ns)}`, at && !syntax ? Number(at[1]) - 2 : undefined);
   } finally {
-    live = false;
+    open = false;
   }
 }
 

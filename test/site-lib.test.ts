@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { decodeCode, encodeCode, idFromHash, playgroundHref } from '../site/src/lib/share.ts';
-import { RunError, compile, guardLoops, rewriteImports, run } from '../site/src/lib/run.ts';
+import { RunError, Stopped, compile, guardLoops, rewriteImports, run } from '../site/src/lib/run.ts';
 import { esc, highlight } from '../site/src/lib/highlight.ts';
 import { lit, region, withImports } from '../site/src/demos/code.ts';
 import { contrast, fromSeed, logoFor, THEMES } from '../site/src/theme.ts';
@@ -136,11 +136,24 @@ test('the guard leaves working code alone: results, lines, strings, comments, re
   assert.ok(ranIn('let t = 0; for (let i = 0; i < 2_000_000; i++) t += i;', 5000).error === null, 'a long but finite loop is fine');
 });
 
-test('a loop inside a callback that the scene keeps is not timed after the run', () => {
+test('a loop inside a callback that the scene keeps gets its own limit, not the rest of the run', () => {
   const f = runCode('const s = (n) => { let t = 0; for (let i = 0; i < n; i++) t += i; return t; };', { '': {} }, 50) as { scene: (n: number) => number };
   const t0 = Date.now();
   while (Date.now() - t0 < 80) { /* let the run's limit pass */ }
   assert.equal(f.scene(20000), 199990000);
+});
+
+test('a loop that never ends in a callback the scene keeps is stopped when it is called', () => {
+  const f = runCode('const s = () => { for (;;) {} };', { '': {} }, 50) as { scene: () => void };
+  const t0 = Date.now();
+  assert.throws(() => f.scene(), (e) => e instanceof Stopped && /ran for more than/.test(e.message));
+  assert.ok(Date.now() - t0 < 2000);
+});
+
+test('each stretch of a callback gets the whole limit, and the limit counts until the thread is given back', async () => {
+  const f = runCode('const s = (ms) => { const t = Date.now(); while (Date.now() - t < ms) {} };', { '': {} }, 100) as { scene: (ms: number) => void };
+  for (let i = 0; i < 3; i++) { f.scene(70); await new Promise((r) => setTimeout(r)); }
+  assert.throws(() => { f.scene(70); f.scene(70); }, Stopped);
 });
 
 test('a share link that is far too large is refused before it is decoded', () => {

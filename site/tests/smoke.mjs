@@ -24,7 +24,8 @@ const srv = http.createServer((q, r) => {
 }).listen(0);
 const base = `http://127.0.0.1:${srv.address().port}${site.base}`;
 
-const browser = await chromium.launch({ executablePath: process.env.CHROMIUM ?? (fs.existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : undefined) });
+// sandboxed frames in their own process, as in desktop Chrome
+const browser = await chromium.launch({ args: ['--site-per-process', '--enable-features=IsolateSandboxedIframes'], executablePath: process.env.CHROMIUM ?? (fs.existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : undefined) });
 const failures = [];
 let checks = 0;
 const ok = (cond, msg) => { checks++; if (!cond) failures.push(msg); };
@@ -252,13 +253,22 @@ document.title = JSON.stringify(seen);`);
   ok(outside.every((r) => refused.has(r)), `the preview sends nothing to another origin: ${outside.filter((r) => !refused.has(r)).map((r) => r.url()).join(' ')}`);
   ok(pg.context().pages().length === pagesBefore, 'the preview cannot open windows');
   ok(/pg-frame\.html$/.test(playFrame(pg).url()), 'the preview stays on its own page');
-  // a frame that stops answering is replaced and the editor works again
+  const err = () => pg.$eval('.pg-error', (e) => (e.hidden ? '' : e.textContent));
+  const shows = (re) => pg.waitForFunction((src) => { const e = document.querySelector('.pg-error'); return !!e && !e.hidden && new RegExp(src).test(e.textContent ?? ''); }, re.source, { timeout: 20000 }).catch(() => {});
+  const recovers = async (what) => {
+    await typeCode("import { Scene, box } from 'cseen';\nconst s = new Scene();\ns.add(box({ at: [0, 0, 0], size: 1 }));");
+    await playFrame(pg).waitForSelector('svg .sz', { timeout: 8000 });
+    ok(await pg.$eval('.pg-error', (e) => e.hidden), `the playground works again after ${what}`);
+  };
   await typeCode("import { Scene } from 'cseen';\nconst s = new Scene();\nsetTimeout(() => { for (;;) {} }, 50);");
-  await pg.waitForFunction(() => /stopped responding/.test(document.querySelector('.pg-error')?.textContent ?? ''), null, { timeout: 20000 }).catch(() => {});
-  ok(/stopped responding/.test(await pg.$eval('.pg-error', (e) => (e.hidden ? '' : e.textContent))), 'a preview that locks up is reset');
-  await typeCode("import { Scene, box } from 'cseen';\nconst s = new Scene();\ns.add(box({ at: [0, 0, 0], size: 1 }));");
-  await playFrame(pg).waitForSelector('svg .sz', { timeout: 8000 });
-  ok(await pg.$eval('.pg-error', (e) => e.hidden), 'the playground works again after a reset');
+  await shows(/ran for more than/);
+  ok(/ran for more than/.test(await err()), 'a loop that never ends in a callback is stopped');
+  await recovers('a stopped loop');
+  // a hang with no loop in it is left to the reset
+  await typeCode("import { Scene } from 'cseen';\nconst s = new Scene();\nsetTimeout(() => /(a+)+$/.test('a'.repeat(40) + 'b'), 50);");
+  await shows(/stopped responding/);
+  ok(/stopped responding/.test(await err()), 'a preview that locks up is reset');
+  await recovers('a reset');
   await pg2.close();
   await pg.close();
 }
