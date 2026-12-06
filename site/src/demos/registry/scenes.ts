@@ -11,12 +11,13 @@ import * as waves from '../../../../src/waves/index.ts';
 import * as optics from '../../../../src/optics/index.ts';
 import * as math from '../../../../src/math/index.ts';
 import * as flow from '../../../../src/flow/index.ts';
+import * as uml from '../../../../src/uml/index.ts';
 import * as S from '../scenes.ts';
 import { region, withImports } from '../code.ts';
 import type { Demo, Pack } from '../types.ts';
 
 const names = (ns: object) => Object.keys(ns).filter((k) => k !== 'default');
-const NAMES: Record<string, string[]> = { '': names(core), devices: [...names(devices).filter((k) => k !== 'document'), 'paper'], ui: names(ui), charts: names(charts), waves: names(waves), optics: names(optics), math: names(math), flow: names(flow) };
+const NAMES: Record<string, string[]> = { '': names(core), devices: [...names(devices).filter((k) => k !== 'document'), 'paper'], ui: names(ui), charts: names(charts), waves: names(waves), optics: names(optics), math: names(math), flow: names(flow), uml: names(uml) };
 
 const scene = (pack: Pack, id: string, title: string, summary: string, make: () => S.Made, reg = id, group?: string): Demo => ({
   id: `${pack}/${id}`, pack, title, summary, group, controls: [], defaults: {}, make,
@@ -80,4 +81,9 @@ export const sceneDemos: Demo[] = [
   scene('flow', 'network', 'A network', 'A force layout: linked nodes pull together, all nodes push apart.', S.flowNetwork, 'flowNetwork'),
   scene('flow', 'linked', 'Linked to a device', 'A diagram is made of scene nodes, so a link can end at one of its boxes.', S.flowLinked, 'flowLinked'),
   scene('flow', 'sequence', 'A sequence diagram', 'Lifelines under each participant, and messages in the order they happen. A pulse rides the request.', S.flowSequence, 'flowSequence'),
+  scene('uml', 'use-cases', 'Use cases', 'Actors, use cases inside a system boundary, and «include» and «extend» lines.', S.umlUseCases, 'umlUseCases'),
+  scene('uml', 'classes', 'Classes', 'Compartments, a stereotype, realisation towards an interface and an aggregation with multiplicities.', S.umlClasses, 'umlClasses'),
+  scene('uml', 'states', 'States', 'A start point and transitions with words on the lines.', S.umlStates, 'umlStates'),
+  scene('uml', 'activity', 'An activity with swimlanes', 'Actions in two lanes, a decision with a guard, and a start and end.', S.umlActivity, 'umlActivity'),
+  scene('uml', 'narrow', 'Drawn for a phone', 'The same description with its own narrow grid: at most 358 px wide, text of 12 px.', S.umlNarrow, 'umlNarrow'),
 ];

@@ -4,7 +4,7 @@ export { Camera } from './core/camera.ts';
 export { sphereOf } from './core/render.ts';
 export type { Sphere } from './core/render.ts';
 export type { View } from './core/camera.ts';
-export { Node, Group, Path, Curve, Dot, Face, Box, Surface, Spheres, Label, Hud, Plane, Ground } from './core/nodes.ts';
+export { Node, Group, Path, Curve, Dot, Face, Box, Surface, Spheres, Label, Hud, Plane, Ground, LinkArea, safeHref } from './core/nodes.ts';
 export type { Anchor, Point, Prim, NodeOpts, StyleOpts, PathOpts, FaceOpts, BoxOpts, SurfaceOpts, TextOpts, HudOpts, HudAnchor, PlaneOpts } from './core/nodes.ts';
 export { parseSvg, nestSvg } from './core/svg-import.ts';
 export { rng } from './core/math.ts';

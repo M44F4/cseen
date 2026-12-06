@@ -1,0 +1,237 @@
+---
+title: UML diagrams
+description: Use case, class, state and activity diagrams with the notation of UML, from one description that draws wide or narrow, with a check for overlaps.
+sidebar:
+  order: 10
+---
+
+import Demo from '../../../components/Demo.astro';
+
+The `@@pkg@@/uml` pack draws the four UML diagrams you write most: use cases, classes, states and activities. You describe the diagram once, as data, and say where things go on a grid. The pack draws the boxes, routes the lines around them, and tells you if anything still sits on something else.
+
+For sequence diagrams use [`sequence`](/concepts/flow/#sequence-diagrams) in `@@pkg@@/flow`. It follows the same rules for links, narrow drawing and the overlap check.
+
+<Demo id="uml/classes" />
+
+## A first diagram
+
+```ts
+import { Scene } from '@@pkg@@';
+import { uml } from '@@pkg@@/uml';
+
+const s = new Scene({ view: 'front', size: [376, 260], padding: 8 });
+const d = s.add(uml({
+  kind: 'class',
+  name: 'Shapes',
+  nodes: {
+    shape: { class: 'Shape', stereotype: 'interface', ops: ['+ area() : float'] },
+    circle: { class: 'Circle', attrs: ['+ r : float'], ops: ['+ area() : float'] },
+    square: { class: 'Square', attrs: ['+ side : float'], ops: ['+ area() : float'] },
+  },
+  edges: [{ from: 'circle', to: 'shape' }, { from: 'square', to: 'shape' }],
+  wide: ['. shape .', 'circle . square'],
+}));
+d.check();
+```
+
+`kind` is `uc`, `class`, `state` or `act`. With a `name` the diagram gets the frame and title tab that UML uses (`class Shapes`). `nodes` are listed by key, `edges` join two keys, and `wide` is the grid.
+
+The grid has one string per row and a key for each cell, separated by spaces. `.` is an empty cell. A key that repeats over neighbouring cells makes the node span them. The pack sizes every column and row from what is in it, and leaves room between them for the words on the lines.
+
+The size of the drawing follows from its content: `d.extent()` gives the width and height in world units, at 40 pixels to the unit like a [diagram](/concepts/flow/). To size a scene to it:
+
+```ts
+import { Scene } from '@@pkg@@';
+import { uml } from '@@pkg@@/uml';
+
+const d = uml({ kind: 'state', nodes: { a: { state: 'idle' } }, wide: ['a'] });
+const [w, h] = d.extent();
+const s = new Scene({ view: 'front', size: [Math.ceil(w * 40) + 16, Math.ceil(h * 40) + 16], padding: 8 });
+s.add(d);
+```
+
+## The nodes
+
+<Demo id="uml/use-cases" />
+
+| Write | Draws |
+|---|---|
+| `{ actor: 'User' }` | a stick figure with its name below |
+| `{ useCase: 'Borrow a book' }` | an ellipse |
+| `{ class: 'Item', stereotype, attrs, ops }` | a class in three compartments. `stereotype` goes in guillemets above the name. |
+| `{ state: 'open' }` | a rounded box |
+| `{ action: 'Check the total' }` | a rounded box, for activities |
+| `{ decision: true }` | a diamond. Put the conditions on the lines that leave it. |
+| `{ start: true }` and `{ end: true }` | the black dot and the bull's eye |
+| `{ box: 'Anything else' }` | a plain box |
+
+Every node also takes `role` (a colour role such as `accent`) and `href` (see below).
+
+Write class members as UML does: `+ name : Type [0..1]`, `- hidden : int`, `+ run(x : Type) : Result`.
+
+## The lines
+
+An edge goes `from` one key `to` another. `head` is the end at `to`:
+
+| `head` | Meaning |
+|---|---|
+| `open` | an association or a transition: a plain arrow |
+| `solid` | a filled arrow |
+| `inherit` | generalisation or realisation: a hollow triangle |
+| `compose` | composition: a filled diamond at the whole, so put the whole in `to` |
+| `aggregate` | aggregation: a hollow diamond at the whole |
+| `none` | a plain line |
+
+`dash` makes it dashed, `label` puts words on it, `ends: ['1', '0..*']` writes a multiplicity at each end, and `role` gives the line and its head a colour role such as `accent`.
+
+You usually do not need to say any of that, because the defaults follow UML:
+
+- a line between an actor and a use case has no head;
+- a label in guillemets, such as `«include»` or `«use»`, makes the line dashed, as a dependency is;
+- a class that points to an `interface` gets the dashed line with a hollow triangle of realisation;
+- a label on a line that leaves a decision is put in square brackets, `[yes]`;
+- everything else gets an open arrow.
+
+Say `head` or `dash` yourself to override any of it.
+
+## States and activities
+
+<Demo id="uml/states" />
+
+States and activities are the same kind of drawing with other nodes. `lanes` draws swimlanes, one per column of the grid:
+
+```ts
+import { Scene } from '@@pkg@@';
+import { uml } from '@@pkg@@/uml';
+
+const s = new Scene({ view: 'front', size: [440, 330], padding: 8 });
+s.add(uml({
+  kind: 'act',
+  name: 'Sign in',
+  lanes: ['User', 'Server'],
+  nodes: {
+    start: { start: true },
+    enter: { action: 'Enter the address' },
+    send: { action: 'Send a link' },
+    ok: { decision: true },
+    open: { action: 'Open the app' },
+    end: { end: true },
+  },
+  edges: [
+    { from: 'start', to: 'enter' },
+    { from: 'enter', to: 'send' },
+    { from: 'send', to: 'ok' },
+    { from: 'ok', to: 'open', label: 'valid' },
+    { from: 'open', to: 'end' },
+  ],
+  wide: ['start .', 'enter .', '. send', '. ok', 'open .', 'end .'],
+}));
+```
+
+<Demo id="uml/activity" />
+
+A `frame` around some nodes, such as the boundary of a system in a use case diagram or a composite state, takes a title and the keys it holds: `frames: [{ title: 'Library', around: ['borrow', 'return'] }]`. Nothing that it does not hold may sit inside it.
+
+## Wide and narrow
+
+<Demo id="uml/narrow" />
+
+The description is written once. Only the grid changes. Pass `{ narrow: true }` and the diagram is drawn from `narrow` instead of `wide`:
+
+```ts
+import { Scene } from '@@pkg@@';
+import { uml } from '@@pkg@@/uml';
+
+const spec = {
+  kind: 'class' as const,
+  name: 'Order',
+  nodes: {
+    order: { class: 'Order', attrs: ['+ total : int'] },
+    item: { class: 'Item', attrs: ['+ name : str', '+ price : int'] },
+    discount: { class: 'Discount', attrs: ['+ percent : float'] },
+  },
+  edges: [
+    { from: 'item', to: 'order', head: 'compose' as const, ends: ['*', '1'] as [string, string] },
+    { from: 'discount', to: 'order', head: 'compose' as const, ends: ['*', '1'] as [string, string] },
+  ],
+  wide: ['item order discount'],
+  narrow: ['item', 'order', 'discount'],
+};
+
+const narrow = uml(spec, { narrow: true }).check();
+const [w, h] = narrow.extent();
+const s = new Scene({ view: 'front', size: [Math.ceil(w * 40) + 16, Math.ceil(h * 40) + 16], padding: 8 });
+s.add(narrow);
+```
+
+A narrow diagram is at most 358 pixels wide, with 8 pixels of padding on each side, so it fits a phone, and its text is 12 pixels, the same as a wide one. Without a `narrow` grid the nodes stack in one column in the order of `nodes`. In a narrow diagram:
+
+- use cases, states and actions wrap their words to fit the column;
+- there are no swimlanes. An action says its lane in brackets above its words, `(Server)`, where the lane differs from the action before it;
+- actors wrap their name.
+
+The check fails if the result is wider than 358 pixels. Text is never shrunk to make it fit.
+
+### What does not fit
+
+Some diagrams cannot reasonably be drawn narrow, and the pack says so instead of making the text small:
+
+- **A class with long members.** Members are never wrapped, because `+ unit_price_cents : int [0..1]` split over two lines is not UML. A class whose longest member needs more than about 40 characters makes the diagram wider than 358 pixels. Shorten the member, or open the diagram full screen on a phone.
+- **A diagram with many columns of wide nodes.** Two columns of class boxes or three of use cases wrap well. Beyond that, put the nodes in a single column in `narrow`, which is a taller picture, or leave it to the full screen view.
+- **Swimlanes with many lanes.** They turn into the lane captions described above. A flow that goes back and forth between lanes reads worse that way.
+
+For all of these `problems()` reports the width, so the page can fall back to the wide version on a scrollable or full-screen view.
+
+## The overlap check
+
+Every box, label and line is recorded as it is placed. `problems()` returns, in words, everything that sits on something else:
+
+- a box over another box, or over a label;
+- a label over another label;
+- a line through a box or through a label that is not its own;
+- a label that a lane border runs through;
+- a text wider than its box, or any part that leaves the diagram;
+- a narrow diagram that is wider than 358 pixels.
+
+```ts
+import { uml } from '@@pkg@@/uml';
+
+const d = uml({ kind: 'state', name: 'Door', nodes: { a: { state: 'closed' }, b: { state: 'open' } }, edges: [{ from: 'a', to: 'b', label: 'push' }], wide: ['a b'] });
+d.problems();        // [] when the diagram is clean
+d.check();           // throws with all of them if it is not, otherwise returns the diagram
+```
+
+A build that must never ship a collision calls `check()`. A script that wants the whole list, to fix them all at once, calls `problems()` on each diagram.
+
+The same two methods exist on a `sequence`, which also has `extent()`.
+
+## Links
+
+A node with an `href` is a link. In `uml`, in `diagram` and in `sequence`:
+
+```ts
+import { Scene } from '@@pkg@@';
+import { uml } from '@@pkg@@/uml';
+
+const s = new Scene({ view: 'front', size: [300, 140], padding: 8, title: 'Two states' });
+s.add(uml({
+  kind: 'state',
+  nodes: { a: { state: 'closed', href: '/docs/closed' }, b: { state: 'open', href: '/docs/open' } },
+  edges: [{ from: 'a', to: 'b' }],
+  wide: ['a b'],
+}));
+```
+
+A linked node is one Tab stop, however many pieces it is drawn as, named after what it says, and it shows a focus outline in the accent colour. Pressing Enter follows the link.
+
+A picture with links is marked up as a labelled group, and only the drawing inside it is hidden from screen readers, so the links stay reachable. A picture without links keeps the markup it always had.
+
+`mount` makes the same links and keeps keyboard focus on the one the reader is on when the picture redraws. A [`hud`](/concepts/text-and-code/#captions-pinned-to-the-frame) caption in the same picture stays readable to screen readers, because only the drawing is hidden, not the captions pinned to the frame.
+
+Only relative addresses and `http:`, `https:`, `mailto:` and `tel:` are accepted. Anything else, such as `javascript:` or `data:`, throws, because it could run code in the page. Addresses are escaped when written.
+
+## Limits
+
+- **Placement is on a grid.** You choose the cells; the pack does not rearrange nodes to untangle lines. Two nodes on the same row are joined by a straight line, so put a decision and the action it leads to in the same row. If lines are tangled, move a node to another cell.
+- **Lines have right angles,** except in use case diagrams, where the line from an actor to a use case is straight.
+- **A node that is not in the grid is an error,** and so is a key that does not fill a rectangle.

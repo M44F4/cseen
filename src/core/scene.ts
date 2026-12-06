@@ -1,7 +1,7 @@
 import { Camera, type View } from './camera.ts';
 import type { V3 } from './math.ts';
 import { Group, type Node, type Prim } from './nodes.ts';
-import { boundsOf, buildFrame, esc, fitOf, unionBounds, worldBox, type Bounds, type Fit, type Frame, type Region, type Sphere } from './render.ts';
+import { boundsOf, buildFrame, esc, fitOf, linkHtml, unionBounds, worldBox, type Bounds, type Fit, type Frame, type Region, type Sphere } from './render.ts';
 
 /** Options of `new Scene`. */
 export interface SceneOpts {
@@ -121,9 +121,16 @@ export class Scene {
   svg(o: { class?: string } = {}): string {
     const f = this.frame();
     const [w, h] = this.size;
-    const label = this.title ? ` role="img" aria-label="${esc(this.title)}"` : ' aria-hidden="true"';
     const head = this.title ? `<title>${esc(this.title)}</title>${this.desc ? `<desc>${esc(this.desc)}</desc>` : ''}` : '';
-    return `<svg xmlns="http://www.w3.org/2000/svg" class="cseen${o.class ? ` ${o.class}` : ''}" viewBox="0 0 ${w} ${h}"${label}>${head}${f.items.map((i) => i.html).join('')}</svg>`;
+    const draw = f.items.filter((i) => !i.hud).map((i) => i.html).join('');
+    const huds = f.items.filter((i) => i.hud).map((i) => i.html).join('');
+    if (f.links.length) {
+      // role="img" would hide the links from screen readers: name the group and hide only the drawing, whose words the links repeat
+      const name = this.title ? ` aria-label="${esc(this.title)}"` : '';
+      return `<svg xmlns="http://www.w3.org/2000/svg" class="cseen${o.class ? ` ${o.class}` : ''}" viewBox="0 0 ${w} ${h}" role="group"${name}>${head}<g aria-hidden="true">${draw}</g>${huds}${f.links.map(linkHtml).join('')}</svg>`;
+    }
+    const label = this.title ? ` role="img" aria-label="${esc(this.title)}"` : ' aria-hidden="true"';
+    return `<svg xmlns="http://www.w3.org/2000/svg" class="cseen${o.class ? ` ${o.class}` : ''}" viewBox="0 0 ${w} ${h}"${label}>${head}${draw}${huds}</svg>`;
   }
 }
 

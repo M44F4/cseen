@@ -133,6 +133,7 @@ export function orbit(target: Element, scene: Scene, o: OrbitOpts = {}): Orbit {
 
   const down = (e: PointerEvent) => {
     if (e.button > 0) return;
+    if ((e.target as Element | null)?.closest?.('.cn-link')) return; // capturing the pointer would swallow the click
     el.setPointerCapture?.(e.pointerId);
     pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pts.size === 2) pinch = gap();

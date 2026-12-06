@@ -13,7 +13,7 @@ export class RunError extends Error {
   constructor(message: string, line?: number) { super(message); this.line = line; }
 }
 
-const SUB = /^cseen(?:\/(devices|ui|charts|waves|optics|math|flow))?$/;
+const SUB = /^cseen(?:\/(devices|ui|charts|waves|optics|math|flow|uml))?$/;
 
 /** import { a, b as c } from 'cseen/charts'  ->  const { a, b: c } = __ns["charts"];  (same number of lines). Type-only and .css imports vanish. */
 export function rewriteImports(code: string, known: string[]): string {

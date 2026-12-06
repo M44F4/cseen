@@ -8,7 +8,7 @@ import {
   micStand, progress, notification, toast, dialog, badge, chat, router, monitor, moveBy, moveTo, phone, rect, seq, server, speaker, sphere, stagger, par,
   terminal, tween, typeOn, wait, write, cameraGlyph, line, Camera, polygon, path, curve, dimension, surface, heightField,
   Construct, arcSegs, lineSegs, segsD, circleD, lineD,
-  diagram, flowchart, treeDiagram, sequence,
+  diagram, flowchart, treeDiagram, sequence, uml,
 } from '../../../src/all.ts';
 import type { V3, Pt, Anim, Group } from '../../../src/all.ts';
 import type { Animatable } from '../../../src/core/animatable.ts';
@@ -1076,6 +1076,145 @@ export const deploy = (): Made => {
   // #endregion
   tl.lockFit(s);
   return { s, tl };
+};
+
+/* ------------------------------------------------------------------ uml */
+
+export const umlUseCases = (): Made => {
+  // #region umlUseCases
+  const d = uml({
+    kind: 'uc',
+    name: 'Library',
+    nodes: {
+      member: { actor: 'Member' },
+      staff: { actor: 'Librarian' },
+      borrow: { useCase: 'Borrow a book' },
+      back: { useCase: 'Return a book' },
+      fine: { useCase: 'Pay a fine' },
+      stock: { useCase: 'Check the stock' },
+    },
+    frames: [{ title: 'Library', around: ['borrow', 'back', 'fine', 'stock'] }],
+    edges: [
+      { from: 'member', to: 'borrow' },
+      { from: 'member', to: 'back' },
+      { from: 'back', to: 'fine', label: '«extend»' },
+      { from: 'staff', to: 'back' },
+      { from: 'staff', to: 'stock' },
+      { from: 'borrow', to: 'stock', label: '«include»' },
+    ],
+    wide: ['. . borrow .', 'member . back fine', '. . stock .', '. . . staff'],
+  });
+  const [w, h] = d.extent();
+  const s = new Scene({ view: 'front', size: [Math.ceil(w * 40) + 16, Math.ceil(h * 40) + 16], padding: 8, title: 'Use cases of a library' });
+  s.add(d.check());
+  // #endregion
+  return { s };
+};
+
+export const umlClasses = (): Made => {
+  // #region umlClasses
+  const d = uml({
+    kind: 'class',
+    name: 'Shapes',
+    nodes: {
+      shape: { class: 'Shape', stereotype: 'interface', ops: ['+ area() : float'] },
+      circle: { class: 'Circle', attrs: ['+ r : float'], ops: ['+ area() : float'] },
+      square: { class: 'Square', attrs: ['+ side : float'], ops: ['+ area() : float'] },
+      canvas: { class: 'Canvas', attrs: ['+ title : str'] },
+    },
+    edges: [
+      { from: 'circle', to: 'shape' },
+      { from: 'square', to: 'shape' },
+      { from: 'shape', to: 'canvas', head: 'aggregate', ends: ['*', '1'] },
+    ],
+    wide: ['. shape .', 'circle canvas square'],
+  });
+  const [w, h] = d.extent();
+  const s = new Scene({ view: 'front', size: [Math.ceil(w * 40) + 16, Math.ceil(h * 40) + 16], padding: 8, title: 'Classes: two shapes and a canvas' });
+  s.add(d.check());
+  // #endregion
+  return { s };
+};
+
+export const umlStates = (): Made => {
+  // #region umlStates
+  const d = uml({
+    kind: 'state',
+    name: 'Door',
+    nodes: {
+      start: { start: true },
+      closed: { state: 'closed' },
+      open: { state: 'open' },
+      locked: { state: 'locked' },
+    },
+    edges: [
+      { from: 'start', to: 'closed' },
+      { from: 'closed', to: 'open', label: 'push' },
+      { from: 'open', to: 'closed', label: 'pull' },
+      { from: 'closed', to: 'locked', label: 'lock' },
+      { from: 'locked', to: 'closed', label: 'unlock' },
+    ],
+    wide: ['start closed open', '. locked .'],
+  });
+  const [w, h] = d.extent();
+  const s = new Scene({ view: 'front', size: [Math.ceil(w * 40) + 16, Math.ceil(h * 40) + 16], padding: 8, title: 'States of a door' });
+  s.add(d.check());
+  // #endregion
+  return { s };
+};
+
+export const umlActivity = (): Made => {
+  // #region umlActivity
+  const d = uml({
+    kind: 'act',
+    name: 'Sign in',
+    lanes: ['User', 'Server'],
+    nodes: {
+      start: { start: true },
+      enter: { action: 'Enter the address' },
+      send: { action: 'Send a link' },
+      ok: { decision: true },
+      open: { action: 'Open the app' },
+      end: { end: true },
+    },
+    edges: [
+      { from: 'start', to: 'enter' },
+      { from: 'enter', to: 'send' },
+      { from: 'send', to: 'ok' },
+      { from: 'ok', to: 'open', label: 'valid' },
+      { from: 'open', to: 'end' },
+    ],
+    wide: ['start .', 'enter .', '. send', 'open ok', 'end .'],
+  });
+  const [w, h] = d.extent();
+  const s = new Scene({ view: 'front', size: [Math.ceil(w * 40) + 16, Math.ceil(h * 40) + 16], padding: 8, title: 'Sign in, with swimlanes' });
+  s.add(d.check());
+  // #endregion
+  return { s };
+};
+
+export const umlNarrow = (): Made => {
+  // #region umlNarrow
+  const d = uml({
+    kind: 'class',
+    name: 'Order',
+    nodes: {
+      order: { class: 'Order', attrs: ['+ total : int'] },
+      item: { class: 'Item', attrs: ['+ name : str', '+ price : int'] },
+      discount: { class: 'Discount', attrs: ['+ percent : float'] },
+    },
+    edges: [
+      { from: 'item', to: 'order', head: 'compose', ends: ['*', '1'] },
+      { from: 'discount', to: 'order', head: 'compose', ends: ['*', '1'] },
+    ],
+    wide: ['item order discount'],
+    narrow: ['item', 'order', 'discount'],
+  }, { narrow: true });
+  const [w, h] = d.extent();
+  const s = new Scene({ view: 'front', size: [Math.ceil(w * 40) + 16, Math.ceil(h * 40) + 16], padding: 8, title: 'The same classes, drawn for a phone' });
+  s.add(d.check());
+  // #endregion
+  return { s };
 };
 
 export { cameraGlyph, line, code };

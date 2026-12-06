@@ -407,7 +407,7 @@ document.title = JSON.stringify(seen);`);
 {
   let checked = 0;
   const bad = [];
-  for (const pk of ['core', 'devices', 'ui', 'charts', 'waves', 'optics', 'math', 'flow']) {
+  for (const pk of ['core', 'devices', 'ui', 'charts', 'waves', 'optics', 'math', 'flow', 'uml']) {
     const html = fs.readFileSync(path.join(dist, 'reference', pk, 'index.html'), 'utf8');
     for (const m of html.matchAll(/href="([^"#]*\/gallery\/([\w-]+)\/)#([\w-]+)"/g)) {
       const target = fs.readFileSync(path.join(dist, 'gallery', m[2], 'index.html'), 'utf8');

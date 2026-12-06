@@ -14,7 +14,7 @@ export interface Prim {
   /** a stable name, so a redraw replaces only what changed */
   key: string;
   /** what to draw */
-  kind: 'path' | 'dot' | 'text' | 'plane' | 'ground' | 'hud';
+  kind: 'path' | 'dot' | 'text' | 'plane' | 'ground' | 'link' | 'hud';
   /** the points in world space */
   pts: V3[];
   /** colour role (`ink`, `faint`, `accent`, `s1` to `s8`) or a role you define in CSS */
@@ -51,7 +51,7 @@ export interface Prim {
   flow?: number;
   /** radius in pixels, for a dot */
   r?: number;
-  /** the characters, for text */
+  /** the characters, for text, or the readable name of a link */
   text?: string;
   /** which end of the text sits at the point */
   anchor?: 'start' | 'middle' | 'end';
@@ -67,6 +67,8 @@ export interface Prim {
   group?: string;
   /** an SVG to place on the plane through the first three points */
   plane?: { w: number; h: number; svg: ParsedSvg; cells: number; id: string };
+  /** where a link goes */
+  href?: string;
   /** the lattice on the floor */
   ground?: { step?: number; extent?: number };
   /** for a hud: where in the frame the text is pinned, and how far in from the edge */
@@ -167,6 +169,46 @@ export class Group extends Node {
   collect(out: Prim[]) {
     if (this.opacityEff <= 0) return;
     for (const c of this.children) c.collect(out);
+  }
+}
+
+/** Schemes a link may use. Anything else, such as `javascript:` or `data:`, could run code in the page. */
+const SAFE = new Set(['http:', 'https:', 'mailto:', 'tel:']);
+
+/**
+ * Returns a URL that is safe to put in a link, or throws. It is read the way a browser reads it, so hidden control
+ * characters do not help. Relative addresses, `http`, `https`, `mailto` and `tel` pass.
+ *
+ * @example
+ * const s = new Scene({ view: 'front', size: [320, 160], title: 'A linked box' });
+ * const d = s.add(diagram());
+ * d.node('docs', 'read the docs', { href: safeHref('/docs') });
+ */
+export function safeHref(href: string): string {
+  let scheme = '';
+  try { scheme = new URL(href, 'https://cseen.invalid/').protocol; } catch { /* not a URL: refused below */ }
+  if (!SAFE.has(scheme)) throw new Error(`cseen: refused the link "${href}". Use a relative, http, https, mailto or tel URL`);
+  return href;
+}
+
+/**
+ * The clickable area of something that is a link. What it covers may be drawn as many separate pieces, sorted by depth
+ * with the rest of the scene; the area is a single element above the picture, so it is one Tab stop.
+ */
+export class LinkArea extends Node {
+  pts: V3[];
+  href: string;
+  text: string;
+  constructor(pts: V3[], href: string, text: string) {
+    super();
+    this.pts = pts;
+    this.href = safeHref(href);
+    this.text = text.replace(/\s+/g, ' ').trim();
+  }
+  collect(out: Prim[]) {
+    const op = this.opacityEff;
+    if (op <= 0) return;
+    out.push({ key: this.id, kind: 'link', pts: this.pts.map((p) => this.world(p)), role: 'accent', opacity: op, layer: this.layerEff, noFit: true, href: this.href, text: this.text });
   }
 }
 

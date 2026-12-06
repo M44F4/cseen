@@ -11,7 +11,9 @@ export interface Bounds { x0: number; y0: number; x1: number; y1: number }
 /** The part of the canvas a scene is drawn into. */
 export interface Region { x: number; y: number; w: number; h: number }
 /** One drawn primitive: its `key` keeps it matched between frames, `html` is its SVG. */
-export interface Item { key: string; html: string }
+export interface Item { key: string; html: string; /** pinned to the frame: read by screen readers even when the rest of the drawing is hidden for links */ hud?: boolean }
+/** A link above the drawing: its outline `d`, where it goes and its readable name. */
+export interface LinkItem { key: string; d: string; href: string; name: string }
 
 /** What `buildFrame` needs besides the primitives and the camera. */
 export interface RenderOpts {
@@ -31,6 +33,8 @@ export interface RenderOpts {
 /** One rendered picture: SVG items from back to front, with the framing they were drawn with. */
 export interface Frame {
   items: Item[];
+  /** the links, in the order they were added, which is also the order Tab visits them */
+  links: LinkItem[];
   fit: Fit;
   size: [number, number];
   /** groups of faces that overlap in a ring and cannot be ordered exactly */
@@ -125,6 +129,7 @@ interface Proj { prim: Prim; sp: V3[]; depth: number; normal?: V3; box: [number,
 function visibleProjs(prims: Prim[], cam: Camera): Proj[] {
   const out: Proj[] = [];
   for (const [ord, prim] of prims.entries()) {
+    if (prim.kind === 'link') continue; // drawn above everything, so it is not sorted
     if (prim.kind === 'hud') continue; // pinned to the frame: no projection, no framing, no sorting
     if (prim.kind === 'ground') {
       out.push({ prim, sp: [], depth: 1e9, box: [-1e9, -1e9, 1e9, 1e9], ord });
@@ -212,10 +217,15 @@ export function buildFrame(prims: Prim[], cam: Camera, o: RenderOpts): Frame {
   }
   // the huds go last, in the order they were added, so they sit above the whole scene whatever its layers
   for (const p of prims) {
-    if (p.kind === 'hud') items.push({ key: p.key, html: emitHud(p, o.size) });
+    if (p.kind === 'hud') items.push({ key: p.key, html: emitHud(p, o.size), hud: true });
   }
-  return { items, fit, size: o.size, cycles, exact };
+  const links = prims.filter((p) => p.kind === 'link' && p.pts.every((q) => cam.visible(q)))
+    .map((p): LinkItem => ({ key: p.key, d: pathD(p.pts.map(T), true), href: p.href!, name: p.text! }));
+  return { items, links, fit, size: o.size, cycles, exact };
 }
+
+/** The SVG of a link. The area is invisible until it has keyboard focus. */
+export const linkHtml = (l: LinkItem) => `<a class="cn-link" href="${esc(l.href)}" aria-label="${esc(l.name)}"><path class="cn-hit" fill="none" pointer-events="all" d="${l.d}"/></a>`;
 
 const pathD = (q: V2[], closed?: boolean) => `M${q.map(([x, y]) => `${n1(x)} ${n1(y)}`).join('L')}${closed ? 'Z' : ''}`;
 

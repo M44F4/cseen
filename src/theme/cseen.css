@@ -92,6 +92,8 @@
   font: 500 7.5px/1 var(--cn-font, ui-monospace, SFMono-Regular, Menlo, monospace);
   letter-spacing: 0.02em;
 }
+.cseen .cn-link { cursor: pointer; outline: none; }
+.cseen .cn-link:focus-visible .cn-hit { stroke: var(--c-accent); stroke-width: 3; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 .cseen .cn-gl { fill: none; stroke: var(--c-grid); stroke-width: 0.6; }
 .cseen .cn-gl-line { stroke-linecap: butt; }
 
