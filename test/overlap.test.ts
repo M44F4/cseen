@@ -28,14 +28,14 @@ test('text wider than its box', () => {
   assert.deepEqual(collisions(page({ boxes: [box(1, 10, 10, 60, 60)], texts: [t] })), ['"a long text" is wider than its box']);
 });
 
-test('a line through a label of another line, a box, or a column border', () => {
+test('a line through a label of another line, a box, or a border', () => {
   assert.deepEqual(collisions(page({ texts: [text('word', 100, 90, { line: 1 })], segments: [{ a: [0, 97], b: [300, 97], line: 2 }] })), ['a line crosses label "word"']);
   assert.deepEqual(collisions(page({ texts: [text('word', 100, 90, { line: 1 })], segments: [{ a: [0, 97], b: [300, 97], line: 1 }] })), [], 'its own line may run under it');
   assert.deepEqual(collisions(page({ texts: [text('word', 100, 90, { line: 1, mask: true })], segments: [{ a: [0, 97], b: [300, 97], line: 2 }] })), [], 'a label with a background hides the line');
   assert.match(collisions(page({ boxes: [box(1, 100, 50, 200, 100, 'Z')], segments: [{ a: [50, 75], b: [250, 75], line: 1 }] }))[0], /a line crosses box "Z"/);
   assert.deepEqual(collisions(page({ boxes: [box(1, 100, 50, 200, 100)], segments: [{ a: [50, 75], b: [100, 75], line: 1 }] })), [], 'a line may end at a box');
   assert.deepEqual(collisions(page({ boxes: [box(1, 100, 50, 200, 100)], segments: [{ a: [50, 75], b: [250, 75], line: 1, joins: [1] }] })), [], 'a line may enter the box it joins');
-  assert.deepEqual(collisions(page({ texts: [text('lane', 90, 20)], borders: [[[100, 0], [100, 200]]] })), ['a column border crosses label "lane"']);
+  assert.deepEqual(collisions(page({ texts: [text('lane', 90, 20)], borders: [[[100, 0], [100, 200]]] })), ['a border crosses label "lane"']);
 });
 
 test('crosses is exact for slanted lines too', () => {

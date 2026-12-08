@@ -2,6 +2,18 @@
 
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/), and the project will follow [Semantic Versioning](https://semver.org/) once it reaches 1.0.
 
+## Unreleased
+
+- `problems()` and `check()` on `uml` now report a label that sits on the edge of a frame, as they already did for lane borders. A diagram that passed `check()` with 0.2.0 can throw now: the label was already on the edge, it just went unreported.
+- The message for a label on a border, in `uml` and `sequence`, reads "a border crosses label" instead of "a column border crosses label".
+- In a `uml` diagram, text of several lines is centred in its box. It used to sit higher by half a line for each line after the first.
+- A frame round an actor is tall enough for the actor's name.
+- A `uml` line that is routed round boxes no longer runs through the boxes at its own ends.
+- A word with no free spot beside its line sits on the line, on a small patch of background that hides no other line and neither end of its own.
+- In a wide `uml` diagram, a column holding two labelled lines between the same two nodes is wide enough for both labels.
+- Once a `uml` diagram has a frame, every gap is wide enough for the padding of two frames and tall enough for a frame title.
+- A narrow `uml` diagram that still has problems tries taller gaps and wider side margins and keeps the layout with the fewest problems, preferring any layout that fits 358 px to one that does not.
+
 ## 0.2.0 - 2026-12-06
 
 - `cseen/uml`: use case, class, state and activity diagrams with the notation of UML, from one description. `uml(spec)` takes actors, use cases, classes with compartments and stereotypes, states, actions, decisions, start and end points, lanes, plain boxes and frames with a title tab, and lines with inheritance, composition, aggregation, open and solid arrows, dashes, words and multiplicities. `uml(spec, { narrow: true })` draws the same description for a phone, at most 358 px wide with text of 12 px. Lines go through no box, and the defaults of UML (a dashed line for a «keyword», a hollow triangle towards an interface, no head between an actor and a use case) apply unless you say otherwise.

@@ -54,7 +54,7 @@ export function collisions({ area, boxes, texts, segments, borders }: Placed): s
     }
     if (t.mask) return;
     if (t.box === undefined && segments.some((s) => s.line !== t.line && crosses(s.a, s.b, t, 1))) out.push(`a line crosses label "${t.s}"`);
-    if (borders.some(([a, b]) => crosses(a, b, t, 1))) out.push(`a column border crosses label "${t.s}"`);
+    if (borders.some(([a, b]) => crosses(a, b, t, 1))) out.push(`a border crosses label "${t.s}"`);
   });
   for (const s of segments) for (const b of boxes) if (!s.joins?.includes(b.id) && crosses(s.a, s.b, b, 3)) out.push(`a line crosses box "${b.name}" (${s.a.map(Math.round)} to ${s.b.map(Math.round)})`);
   return out;

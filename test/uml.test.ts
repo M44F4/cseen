@@ -4,6 +4,7 @@ import { Scene } from '../src/index.ts';
 import { uml, Uml, type UmlSpec } from '../src/uml/index.ts';
 import { HeadMark } from '../src/draw/heads.ts';
 import { Words } from '../src/draw/words.ts';
+import { crosses, type Placed } from '../src/draw/overlap.ts';
 
 const all: UmlSpec = {
   kind: 'class', name: 'Everything',
@@ -179,5 +180,134 @@ test('a line between two nodes of a frame stays inside the frame', () => {
       const px = p[0] * 40, py = -p[2] * 40 - 34; // the diagram starts below its title tab
       assert.ok(px >= x0 - 1 && px <= x1 + 1 && py >= y0 - 1 && py <= y1 + 1, `${px},${py} outside ${x0},${y0},${x1},${y1}`);
     }
+  }
+});
+
+test('text of several lines is centred in its box', () => {
+  for (const narrow of [false, true]) {
+    const d = uml({ kind: 'act', name: 'Shop', nodes: { a: { action: 'Check that the stock\nof the shop is enough\nfor the order' } }, wide: ['a'] }, { narrow });
+    const r = d.nodes.get('a')!.rect;
+    const found: number[] = [];
+    const walk = (n: any) => { if (n instanceof Words && n.text.includes('\n')) found.push(-(n.props as any).pos[2] * 40 - 34 - (n.size[1] * 40) / 2); n.children?.forEach(walk); };
+    walk(d);
+    assert.equal(found.length, 1);
+    assert.ok(Math.abs(found[0] - (r.y0 + r.y1) / 2) < 0.5, `${found[0]} against ${(r.y0 + r.y1) / 2}`);
+  }
+});
+
+test('two labelled lines, one each way, between nodes of one column', () => {
+  const spec: UmlSpec = {
+    kind: 'class', nodes: { a: { class: 'Client' }, b: { class: 'Server' } },
+    edges: [{ from: 'a', to: 'b', label: 'request data' }, { from: 'b', to: 'a', label: 'send response' }], wide: ['a', 'b'],
+  };
+  assert.deepEqual(uml(spec).problems(), []);
+  assert.deepEqual(uml(spec, { narrow: true }).problems(), []);
+});
+
+test('a line never runs through the boxes at its own ends', () => {
+  const library: UmlSpec = {
+    kind: 'uc', name: 'Library',
+    nodes: { member: { actor: 'Member' }, staff: { actor: 'Librarian' }, borrow: { useCase: 'Borrow a book' }, back: { useCase: 'Return a book' }, fine: { useCase: 'Pay a fine' }, stock: { useCase: 'Check the stock' } },
+    frames: [{ title: 'Library', around: ['borrow', 'back', 'fine', 'stock'] }],
+    edges: [
+      { from: 'member', to: 'borrow' }, { from: 'member', to: 'back' }, { from: 'back', to: 'fine', label: '«extend»' },
+      { from: 'staff', to: 'back' }, { from: 'staff', to: 'stock' }, { from: 'borrow', to: 'stock', label: '«include»' },
+    ],
+    wide: ['. . borrow .', 'member . back fine', '. . stock .', '. . . staff'],
+  };
+  for (const [spec, narrow] of [[all, false], [all, true], [library, false], [library, true]] as const) {
+    const placed = (uml(spec, { narrow }) as any).placed as Placed;
+    for (const s of placed.segments) for (const b of placed.boxes) if (s.joins?.includes(b.id)) assert.ok(!crosses(s.a, s.b, b, 3), `line ${s.line} through "${b.name}"`);
+  }
+  const loop: UmlSpec = {
+    kind: 'act', nodes: { n0: { decision: true }, n1: { start: true }, n2: { action: 'Do the thing n2' } },
+    edges: [{ from: 'n1', to: 'n0' }, { from: 'n1', to: 'n0', label: 'validate input data' }, { from: 'n1', to: 'n1' }, { from: 'n0', to: 'n1', label: 'notify' }, { from: 'n1', to: 'n2', label: 'notify' }],
+    wide: ['n0', 'n1', 'n2'],
+  };
+  const users: UmlSpec = {
+    kind: 'uc', nodes: { n0: { actor: 'User n0' }, n1: { actor: 'User n1' }, n2: { actor: 'User n2' }, n3: { useCase: 'Do a thing n3' } },
+    edges: [{ from: 'n0', to: 'n3' }, { from: 'n2', to: 'n3' }, { from: 'n1', to: 'n0' }, { from: 'n1', to: 'n2', label: 'cancel the request' }, { from: 'n3', to: 'n2', label: 'notify' }],
+    wide: ['n0', 'n1', 'n2', 'n3'],
+  };
+  assert.deepEqual(uml(loop, { narrow: true }).problems(), []);
+  assert.deepEqual(uml(users).problems(), []);
+});
+
+test('the edges of a frame are borders, and a frame round an actor clears its name', () => {
+  const placed = (uml(all) as any).placed as Placed;
+  assert.equal(placed.borders.length, 4);
+  const spec: UmlSpec = { kind: 'uc', nodes: { m: { actor: 'Member' }, b: { useCase: 'Borrow a book' } }, frames: [{ title: 'Shop', around: ['m'] }], edges: [{ from: 'm', to: 'b' }], wide: ['m', 'b'] };
+  assert.deepEqual(uml(spec).problems(), []);
+  assert.deepEqual(uml(spec, { narrow: true }).problems(), []);
+});
+
+test('words with no room beside their line sit on it, but never on its ends', () => {
+  const tight: UmlSpec = {
+    kind: 'act', nodes: { n0: { end: true }, n1: { action: 'Check that the stock\nis enough n1' }, n2: { decision: true } },
+    edges: [{ from: 'n1', to: 'n2' }, { from: 'n2', to: 'n2' }, { from: 'n1', to: 'n2', label: 'notify' }, { from: 'n2', to: 'n1', label: '«extend»' }],
+    wide: ['n0', 'n1', 'n2'], frames: [{ title: 'System', around: ['n1', 'n2'] }],
+  };
+  assert.deepEqual(uml(tight).problems(), []);
+  assert.deepEqual(uml(tight, { narrow: true }).problems(), []);
+  const busy: UmlSpec = {
+    kind: 'state', nodes: { n0: { state: 'closedn0' }, n1: { state: 'waiting n1' }, n2: { state: 'waiting n2' }, n3: { end: true }, n4: { state: 'waiting n4' }, n5: { state: 'waiting n5' } },
+    edges: [
+      { from: 'n4', to: 'n0', label: 'log in' }, { from: 'n0', to: 'n3' }, { from: 'n5', to: 'n4', label: 'cancel the request' }, { from: 'n0', to: 'n5' }, { from: 'n2', to: 'n3', label: 'pay' },
+      { from: 'n0', to: 'n3', label: 'log in' }, { from: 'n2', to: 'n0' }, { from: 'n0', to: 'n5' }, { from: 'n3', to: 'n2', label: '«extend»' },
+    ],
+    wide: ['n0 n1 n2', 'n3 n4 n5'],
+  };
+  for (const spec of [tight, busy]) for (const narrow of [false, true]) {
+    const placed = (uml(spec, { narrow }) as any).placed as Placed;
+    for (const t of placed.texts) {
+      if (!t.mask || t.line === undefined) continue;
+      const own = placed.segments.filter((g) => g.line === t.line), ends = [own[0].a, own[own.length - 1].b];
+      for (const [x, y] of ends) assert.ok(!(x > t.x0 && x < t.x1 && y > t.y0 && y < t.y1), `"${t.s}" hides an end of its line at ${x},${y}`);
+    }
+  }
+});
+
+test('frames side by side keep their padding and titles apart', () => {
+  const spec: UmlSpec = {
+    kind: 'uc', nodes: { a: { useCase: 'Borrow a book' }, b: { useCase: 'Pay a fine' }, c: { useCase: 'Return a book' }, d: { useCase: 'Order a book' } },
+    frames: [{ title: 'Desk', around: ['a', 'c'] }, { title: 'Shop', around: ['b', 'd'] }], wide: ['a b', 'c d'], narrow: ['a', 'c', 'b', 'd'],
+  };
+  assert.deepEqual(uml(spec).problems(), []);
+  assert.deepEqual(uml(spec, { narrow: true }).problems(), []);
+  // frames are not boxes, so problems() would not see two that overlap
+  const pair = uml({ kind: 'uc', nodes: { a: { box: 'A' }, b: { box: 'B' } }, frames: [{ title: 'Desk', around: ['a'] }, { title: 'Shop', around: ['b'] }], wide: ['a b'], narrow: ['a b'] }, { narrow: true });
+  const [, right, , , , , , left] = ((pair as any).placed as Placed).borders;
+  assert.ok(right[0][0] < left[0][0], `${right[0][0]} against ${left[0][0]}`);
+});
+
+test('a narrow diagram keeps to 358 px rather than to fewer overlaps', () => {
+  const d = uml({
+    kind: 'class', name: 'D977',
+    nodes: {
+      n0: { class: 'Xn0' }, n1: { class: 'Accountn1', attrs: ['+ id : int'] }, n2: { class: 'Shapen2', stereotype: 'interface', ops: ['+ area() : float'] }, n3: { class: 'Xn3' },
+      n4: { class: 'Xn4' }, n5: { class: 'Shapen5', stereotype: 'interface', ops: ['+ area() : float'] }, n6: { class: 'Accountn6', attrs: ['+ id : int'] },
+    },
+    edges: [
+      { from: 'n4', to: 'n0' }, { from: 'n2', to: 'n0', label: 'place order' }, { from: 'n5', to: 'n6', label: '«extend»' }, { from: 'n3', to: 'n5', label: '«include»' },
+      { from: 'n1', to: 'n6', label: 'log in' }, { from: 'n3', to: 'n5' }, { from: 'n2', to: 'n3', label: 'validate input data' },
+    ],
+    wide: ['n0 n1', 'n2 n3', 'n4 n5', 'n6 .'], frames: [{ title: 'System', around: ['n1', 'n2'] }],
+  }, { narrow: true });
+  assert.ok(d.problems().length > 0);
+  assert.ok(!d.problems().some((p) => p.includes('px wide')), d.problems().join('\n'));
+});
+
+test('a narrow diagram with many labels keeps to 358 px, two labels in one column included', () => {
+  let seed = 7;
+  const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const pick = <T>(a: T[]) => a[Math.floor(r() * a.length)];
+  const words = ['place order', 'ship', 'cancel the request', 'pay', 'validate input data', 'notify', 'retry', 'log in'];
+  for (let i = 0; i < 60; i++) {
+    const keys = Array.from({ length: 3 + Math.floor(r() * 4) }, (_, k) => `n${k}`), nodes: UmlSpec['nodes'] = {};
+    for (const k of keys) nodes[k] = pick<any>([{ class: 'Account' + k }, { state: 'waiting ' + k }, { action: 'Do the thing ' + k }, { box: 'Box ' + k }]);
+    const edges: UmlSpec['edges'] = [];
+    for (let e = 0; e <= keys.length; e++) { const a = pick(keys), b = pick(keys); if (a !== b) edges.push({ from: a, to: b, ...(r() < 0.6 ? { label: pick(words) } : {}) }); }
+    const d = uml({ kind: 'class', nodes, edges, wide: [keys.join(' ')] }, { narrow: true });
+    assert.ok(!d.problems().some((p) => p.includes('px wide')), d.problems().join('\n'));
   }
 });

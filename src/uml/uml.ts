@@ -187,11 +187,22 @@ export class Uml extends Group {
     super(o);
     this.spec = spec;
     this.narrow = !!o.narrow;
-    // a phone gets the room it needs by wrapping, a screen by widening the gaps
-    for (let scale = 1; scale <= 2.6; scale += 0.4) {
+    // a screen gets room by widening the gaps, a phone by wrapping, then by taller gaps and wider side margins
+    if (this.narrow) {
+      let best: { found: number; tall: number; side: number } | undefined;
+      search: for (const side of [0, 36, 72]) for (const tall of [1, 1.4, 1.8]) {
+        this.clear();
+        this.build(1, tall, side);
+        // any layout that fits a phone beats one that does not
+        const found = this.problems().length + (this.placed.area.x1 > NARROW + 0.5 ? 1000 : 0);
+        if (!found) { best = undefined; break search; }
+        if (!best || found < best.found) best = { found, tall, side };
+      }
+      if (best) { this.clear(); this.build(1, best.tall, best.side); }
+    } else for (let scale = 1; scale <= 2.6; scale += 0.4) {
       this.clear();
       this.build(scale);
-      if (this.narrow || !this.problems().length) break;
+      if (!this.problems().length) break;
     }
   }
 
@@ -279,7 +290,7 @@ export class Uml extends Group {
 
   /* ------------------------------------------------------------ the build */
 
-  private build(scale: number) {
+  private build(scale: number, tall = 1, side = 0) {
     const { spec } = this, narrow = this.narrow;
     const keys = Object.keys(spec.nodes);
     const rows = (narrow ? (spec.narrow ?? keys) : spec.wide).map((r) => r.trim().split(/\s+/));
@@ -287,8 +298,8 @@ export class Uml extends Group {
     if (!narrow && (spec.wide.length === 0)) throw new Error('cseen: a UML diagram needs a `wide` grid');
     this.top = spec.name ? TOP : 0;
     const framed = !!spec.frames?.length, lanes = !narrow && spec.lanes?.length ? spec.lanes : undefined;
-    const gx = (narrow ? 26 : 64) * scale, gy = (narrow ? 34 : 44) * scale;
-    const mx = lanes ? gx / 2 : MARGIN + (framed ? FRAME_PAD : 0), my = MARGIN + (framed ? FRAME_PAD + FRAME_TITLE - 8 : 0) + (lanes ? 36 : 0), myb = MARGIN + (framed ? FRAME_PAD : 0);
+    const gx = Math.max((narrow ? 26 : 64) * scale, framed ? FRAME_PAD * 2 + 8 : 0), gy = Math.max((narrow ? 34 : 44) * scale * tall, framed ? FRAME_PAD * 2 + FRAME_TITLE : 0);
+    const mx = lanes ? gx / 2 : MARGIN + side + (framed ? FRAME_PAD : 0), my = MARGIN + (framed ? FRAME_PAD + FRAME_TITLE - 8 : 0) + (lanes ? 36 : 0), myb = MARGIN + (framed ? FRAME_PAD : 0);
 
     // where each key sits in the grid
     const cells = new Map<string, { c0: number; c1: number; r0: number; r1: number }>();
@@ -336,6 +347,14 @@ export class Uml extends Group {
         const [u, v] = a.r1 < b.r0 ? [a.r1, b.r0] : b.r1 < a.r0 ? [b.r1, a.r0] : [0, 0];
         if (v - u === 1 && e.ends && e.ends[0] && e.ends[1]) gapY[u] = Math.max(gapY[u], 64);
       }
+      // two labelled lines between nodes of one column put a label on each side; a phone has no room, so there they go on the line
+      for (const e of narrow ? [] : edges) {
+        const a = items.get(e.from)!, b = items.get(e.to)!;
+        if (!e.label || a.c0 !== b.c0 || a.c1 !== b.c1 || a.c0 !== a.c1) continue;
+        const f = edges.find((f) => f !== e && f.label && ((f.from === e.to && f.to === e.from) || (f.from === e.from && f.to === e.to)));
+        if (!f) continue;
+        colW[a.c0] = Math.max(colW[a.c0], Math.min(a.w, b.w) + textWidth(e.label, FONT) + textWidth(f.label!, FONT) + 28);
+      }
       const total = colW.reduce((p, q) => p + q, 0) + gapX.reduce((p, q) => p + q, 0) + 2 * mx;
       if (!narrow || total <= NARROW || pass > 24) break;
       const wraps = colW.map((w, c) => ([...items.values()].some((it) => it.c0 === it.c1 && it.c0 === c && it.type !== 'class' && it.type !== 'actor' && it.w > 80) ? w : 0));
@@ -378,7 +397,7 @@ export class Uml extends Group {
     const framed_: { keys: Set<string>; r: Rect }[] = [];
     for (const f of spec.frames ?? []) {
       const held = f.around.map((k) => { const it = items.get(k); if (!it) throw new Error(`cseen: the frame "${f.title}" holds "${k}", which is not a node`); return it; });
-      const r: Rect = { x0: Math.min(...held.map((i) => i.x)) - FRAME_PAD, y0: Math.min(...held.map((i) => i.y)) - FRAME_PAD - FRAME_TITLE + 8, x1: Math.max(...held.map((i) => i.x + i.w)) + FRAME_PAD, y1: Math.max(...held.map((i) => i.y + i.h)) + FRAME_PAD };
+      const r: Rect = { x0: Math.min(...held.map((i) => i.x)) - FRAME_PAD, y0: Math.min(...held.map((i) => i.y)) - FRAME_PAD - FRAME_TITLE + 8, x1: Math.max(...held.map((i) => i.x + i.w)) + FRAME_PAD, y1: Math.max(...held.map((i) => i.y + (i.type === 'actor' ? 54 + i.text.length * 14 + 10 : i.h))) + FRAME_PAD };
       framed_.push({ keys: new Set(f.around), r });
       this.stroke([[r.x0, r.y0], [r.x1, r.y0], [r.x1, r.y1], [r.x0, r.y1]], 'ink', { closed: true, layer: -3, width: 1 });
       this.words(f.title, r.x0 + 10, r.y0 + 14, { align: 'start', role: 'faint', layer: 3, width: textWidth(f.title, FONT) });
@@ -393,6 +412,8 @@ export class Uml extends Group {
     const grid = { xs: [...colX.flatMap((x, c) => [x + colW[c] / 2, x - (c ? gapX[c - 1] / 2 : mx / 2)]), W - mx / 2, ...inner.flatMap((q) => [q[0], q[1]])], ys: [...rowY.flatMap((y, r) => [y + rowH[r] / 2, y - (r ? gapY[r - 1] / 2 : my / 2)]), H - myb / 2, ...inner.map((q) => q[2])] };
     const router = new Router(grid, W, H);
     router.borders = this.placed.borders.map(([p]) => p[0]);
+    // the sides of a frame are not channels, but words must not sit on them
+    for (const { r } of framed_) this.placed.borders.push([[r.x0, r.y0], [r.x1, r.y0]], [[r.x1, r.y0], [r.x1, r.y1]], [[r.x0, r.y1], [r.x1, r.y1]], [[r.x0, r.y0], [r.x0, r.y1]]);
     // every line is routed before any words are placed, so a word never lands where a later line will run
     const routes = edges.map((e, k) => this.route(e, k + 1, items, router, obstacles, framed_.find((f) => f.keys.has(e.from) && f.keys.has(e.to))?.r));
     edges.forEach((e, k) => this.line(e, k + 1, routes[k]));
@@ -438,7 +459,7 @@ export class Uml extends Group {
       return b;
     };
     const centred = (ls: string[], tx: number, ty: number) => {
-      this.words(ls.join('\n'), tx, ty - (ls.length * LINE) / 2 + LINE / 2, { role: undefined, width: Math.max(...ls.map((l) => textWidth(l, FONT))) });
+      this.words(ls.join('\n'), tx, ty, { role: undefined, width: Math.max(...ls.map((l) => textWidth(l, FONT))) });
       this.note(ls.join('\n'), tx - Math.max(...ls.map((l) => textWidth(l, FONT))) / 2, ty - ((ls.length - 1) * LINE) / 2, { box: it.id });
     };
     let outline: [number, number][] = [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
@@ -543,6 +564,8 @@ export class Uml extends Group {
       else if (Math.abs(b[0] - a[0]) < 1) spots.push({ x: x + w / 2 + 7, y, mask: false }, { x: x - w / 2 - 7, y, mask: false });
       else spots.push({ x, y, mask: true });
     }
+    const onLine: typeof spots = [];
+    for (const { a, b } of legs) if (Math.abs(b[1] - a[1]) < 1 || Math.abs(b[0] - a[0]) < 1) for (const t of [0.5, 0.35, 0.65, 0.2, 0.8]) onLine.push({ x: a[0] + (b[0] - a[0]) * t, y: a[1] + (b[1] - a[1]) * t, mask: true });
     const rectOf = (s: { x: number; y: number }): PlacedText => ({ x0: s.x - w / 2, x1: s.x + w / 2, y0: s.y - REACH, y1: s.y + REACH, s: text, line: id });
     const taken = (s: { x: number; y: number; mask: boolean }) => {
       const r = rectOf(s), { area } = this.placed;
@@ -559,7 +582,15 @@ export class Uml extends Group {
       return Math.hypot(s.x - x, s.y - y);
     }));
     const score = (s: { x: number; y: number }) => crowd(s) * 100 - apart(s);
-    const free = spots.filter((s) => !taken(s)), spot = free.length ? free.reduce((best, s) => (score(s) < score(best) ? s : best)) : spots[0];
+    // a patch on the line hides no other line and neither end of its own
+    const ends = [pts[0], pts[pts.length - 1]];
+    const hides = (s: { x: number; y: number }) => {
+      const r = rectOf(s);
+      return this.placed.segments.some((g) => g.line !== id && crosses(g.a, g.b, r, -2)) || ends.some(([x, y]) => x > r.x0 - 18 && x < r.x1 + 18 && y > r.y0 - 18 && y < r.y1 + 18);
+    };
+    let free = spots.filter((s) => !taken(s));
+    if (!free.length) free = onLine.filter((s) => !taken(s) && !hides(s));
+    const spot = free.length ? free.reduce((best, s) => (score(s) < score(best) ? s : best)) : spots[0];
     const r = rectOf(spot);
     this.placed.texts.push({ ...r, mask: spot.mask });
     this.words(text, spot.x, spot.y, { role: 'faint', back: spot.mask, width: w, layer: 3 });
@@ -617,7 +648,7 @@ class Router {
     const goal = new Map<string, number>();
     for (const q of dst) { const [i, j] = at(q.p); goal.set(`${i},${j},${dirs.findIndex((d) => d[0] === -q.out[0] && d[1] === -q.out[1])}`, q.cost); }
     const outside = (q: Px) => !!within && (q[0] < within.x0 + 3 || q[0] > within.x1 - 3 || q[1] < within.y0 + 3 || q[1] > within.y1 - 3);
-    const blocked = (p: Px, q: Px) => outside(p) || outside(q) || others.some((o) => crosses(p, q, o, -clear));
+    const blocked = (p: Px, q: Px) => outside(p) || outside(q) || others.some((o) => crosses(p, q, o, -clear)) || [ra, rb].some((o) => crosses(p, q, o, 3));
     const dist = new Map<string, number>(), prev = new Map<string, string>(), open: [number, string][] = [];
     const push = (k: string, c: number, from?: string) => { if (c < (dist.get(k) ?? Infinity)) { dist.set(k, c); if (from) prev.set(k, from); open.push([c, k]); } };
     for (const q of src) { const [i, j] = at(q.p); push(`${i},${j},${dirs.findIndex((d) => d[0] === q.out[0] && d[1] === q.out[1])}`, q.cost); }
