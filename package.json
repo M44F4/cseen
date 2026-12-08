@@ -1,6 +1,6 @@
 {
   "name": "cseen",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Describe a scene in TypeScript and get SVG that follows your CSS theme, rendered on the server or played live in the browser.",
   "type": "module",
   "license": "MIT",

@@ -2,7 +2,7 @@
 
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/), and the project will follow [Semantic Versioning](https://semver.org/) once it reaches 1.0.
 
-## Unreleased
+## 0.2.1 - 2026-12-08
 
 - `problems()` and `check()` on `uml` now report a label that sits on the edge of a frame, as they already did for lane borders. A diagram that passed `check()` with 0.2.0 can throw now: the label was already on the edge, it just went unreported.
 - The message for a label on a border, in `uml` and `sequence`, reads "a border crosses label" instead of "a column border crosses label".
